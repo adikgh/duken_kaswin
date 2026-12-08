@@ -27,12 +27,19 @@ This folder is not a git repo. The installed build is `C:\BerikDuken` (0.5.0). P
   - Settings has «Портты табу» and «Таблоны тексеру»
   - **Not tested on real hardware.** This PC has no COM ports, and the user hasn't reported the port yet.
 - Fullscreen setting `fullscreen` (default 1); the menu has «Бағдарламаны жабу». Touch panning on scrollers and larger Tool buttons. Checked at 1366×768.
-- **Scale and font (built and tested in Debug, NOT yet in the Release/installed build):**
-  - `Core/Look.cs` applies `ui_scale` (80–150%, LayoutTransform on each window's template root) and `ui_font` to all windows on Load and live.
-  - Settings → «Экран өлшемі және шрифт» has presets and «Әдепкіге қайтару».
-  - Verified at 125% + Tahoma. Test values were reset in kassa.db.
+
+## 0.6.0 (git: kassa-win is its own local repo, commit in steps)
+- Perf: sync runs off the UI thread (`SyncService.Now` = Task.Run), settings cached in `Db`, SQLite indexes, receipts print in background (`Receipt.Bg`), product tiles are a virtualized row list loaded async (`MainWindow.LoadTiles`), search debounced 180 ms, cart updates coalesced.
+- Touch: `Core/Hover.cs` (`Hover.On` so hover never sticks after touch; `Dim` adorner shades the owner window), pressed state on every button, Stylus press-and-hold/flicks off, payment drawer is an opaque window with a 320 px numpad panel on the left.
+- Look: `Core/Look.cs` applies `ui_scale` (80-150%) and `ui_fontsize` (85-145%) live. **Font family is fixed to Nunito: the user asked to remove the font choice (2026-12-09).**
+- Wording «Смена» as on the web kassa; no F-key hints in tooltips. Categories wrap (max 2 rows, then scroll).
+- Units: `product.unit_name` and `product.frac` come from `catalog.php`; fractional products ask for an amount (`Ask.Weight` with the unit), `sale_item.unit` is printed on the receipt. Test products are in bm1 «ТЕСТ».
+- Debug env `BERIK_SIZE=1366x768` opens the window offscreen at that size.
+- Package: `installer/out/BerikDuken-0.6.0.zip`. `C:\BerikDuken` still has 0.5.0 (not reinstalled).
+- UI library decision: none added. WPF UI, MaterialDesignInXaml, HandyControl and ModernWpf (all MIT) bring Fluent/Material looks that fight the web-kassa 1:1 theme and add load time; Theme.xaml stays the single source.
 
 ## Open
-- Build Release with scale/font (0.6.0), repackage, and reinstall.
+- Reinstall 0.6.0 to `C:\BerikDuken` and on the real terminal (user's go).
 - LED display: confirm the port and protocol on the user's terminal (15.6" touch all-in-one, Win10, XPrinter).
-- At 125%+ on 1366×768 the category row is cut off (it scrolls by touch). Consider wrapping it.
+- «Әмбебап тауар» (free item: typed name + price, no stock, needs price-change permission or director PIN; button at the end of the category row and offered when a barcode is not found) exists on the web kassa, not here yet. Needs the push format from the main Duken thread.
+- Web pay drawer has a «Жеңілдік» segment inside; here discount is a cart button.
