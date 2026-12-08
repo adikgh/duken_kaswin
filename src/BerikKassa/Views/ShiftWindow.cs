@@ -65,8 +65,8 @@ public class ShiftWindow : Window
         var sh = Store.OpenShift();
         if (sh == null)
         {
-            Title = "Ауысымды ашу";
-            body.Children.Add(T("Ауысым жабық. Жәшіктегі бастапқы ақшаны жазып, ауысымды ашыңыз.", 15, "Text2"));
+            Title = "Сменаны ашу";
+            body.Children.Add(T("Смена жабық. Жәшіктегі бастапқы ақшаны жазып, сменаны ашыңыз.", 15, "Text2"));
             body.Children.Add(Ask.Label("Жәшіктегі бастапқы ақша", 16));
             var open = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = "0 ₸" }, "int");
             body.Children.Add(open);
@@ -79,7 +79,7 @@ public class ShiftWindow : Window
                 notes.Children.Add(c);
             }
             body.Children.Add(notes);
-            var ok = Btn("Ауысымды ашу", "WebBtn", "IcCheck", (_, _) => { Store.StartShift(who, Money.Parse(open.Text)); _ = SyncService.Now(); DialogResult = true; });
+            var ok = Btn("Сменаны ашу", "WebBtn", "IcCheck", (_, _) => { Store.StartShift(who, Money.Parse(open.Text)); _ = SyncService.Now(); DialogResult = true; });
             ok.Margin = new Thickness(0, 12, 0, 0); ok.IsDefault = true;
             body.Children.Add(ok);
             Loaded += (_, _) => open.Focus();
@@ -87,7 +87,7 @@ public class ShiftWindow : Window
         }
 
         var r = Store.ShiftReport(sh.Uuid);
-        Title = "Ауысым · " + sh.Opened.Substring(8, 2) + "." + sh.Opened.Substring(5, 2) + " " + sh.Opened.Substring(11, 5) + "-ден";
+        Title = "Смена · " + sh.Opened.Substring(8, 2) + "." + sh.Opened.Substring(5, 2) + " " + sh.Opened.Substring(11, 5) + "-ден";
 
         var stats = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -10, 0) };
         stats.Children.Add(Stat("Түсім", Money.Fmt(r.Total - r.Returns), "GreenInk", "GreenBg"));
@@ -122,7 +122,7 @@ public class ShiftWindow : Window
             Btn("X-есеп", "GrayBtn", "IcPrint", (_, _) => Print(() => Receipt.PrintShift(r, "X-ЕСЕП"))),
         }) { b.Margin = new Thickness(0, 0, 8, 0); g.Children.Add(b); }
         body.Children.Add(g);
-        var z = Btn("Ауысымды жабу (Z-есеп)", "WebBtn", "IcClock", (_, _) => Close(sh.Uuid, r));
+        var z = Btn("Сменаны жабу (Z-есеп)", "WebBtn", "IcClock", (_, _) => Close(sh.Uuid, r));
         z.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(z);
     }
@@ -154,7 +154,7 @@ public class ShiftWindow : Window
         w.Loaded += (_, _) => sum.Focus();
         if (w.ShowDialog() != true) return;
         Store.CashMove(shift, who, income, Money.Parse(sum.Text), note.Text.Trim());
-        try { if (Receipt.Printer != "") RawPrinter.OpenDrawer(Receipt.Printer); } catch { }
+        Receipt.DrawerBg();
         _ = SyncService.Now();
         Build();
     }
@@ -183,7 +183,7 @@ public class ShiftWindow : Window
         cnt.TextChanged += (_, _) => Upd(); Upd();
         Window w = null!;
         p.Children.Add(Ask.Ok("Жабу және Z-есеп", () => w.DialogResult = true));
-        w = Ask.Shell(this, "Ауысымды жабу", p, 460);
+        w = Ask.Shell(this, "Сменаны жабу", p, 460);
         w.Loaded += (_, _) => { cnt.Focus(); cnt.SelectAll(); };
         if (w.ShowDialog() != true) return;
         var counted = Money.Parse(cnt.Text);
@@ -196,6 +196,6 @@ public class ShiftWindow : Window
     void Print(Action a)
     {
         if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        try { a(); } catch (Exception e) { Ask.Toast(this, "Басылмады: " + e.Message); }
+        Receipt.Bg(a, err => { if (err != null) Dispatcher.BeginInvoke(() => Ask.Toast(IsVisible ? this : Owner ?? Application.Current.MainWindow, "Басылмады: " + err)); });
     }
 }

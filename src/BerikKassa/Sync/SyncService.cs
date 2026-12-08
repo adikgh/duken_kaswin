@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using BerikKassa.Data;
@@ -22,10 +22,11 @@ public static class SyncService
 
     public static void Start()
     {
-        timer = new Timer(_ => _ = Tick(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(60));
+        timer = new Timer(_ => _ = Tick(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(60));
     }
 
-    public static Task Now() => Tick(force: true);
+    // Әрқашан фондық ағында: экран (UI) синхронды күтіп қатып қалмайды
+    public static Task Now() => Task.Run(() => Tick(force: true));
 
     // Дүкенді ауыстырғанда синхронды тоқтатамыз: ескі сатылым жаңа токенмен кетпесін
     public static bool Paused { get; set; }
@@ -44,8 +45,8 @@ public static class SyncService
             if (force || DateTime.Now - lastPull > TimeSpan.FromMinutes(10)) { await Pull(); lastPull = DateTime.Now; }
             LastSync = DateTime.Now; LastError = null;
         }
-        catch (ApiError e) { LastError = e.Human; }
-        catch (Exception e) { LastError = e.Message; }
+        catch (ApiError e) { LastError = e.Human; Db.Reload(); }
+        catch (Exception e) { LastError = e.Message; try { Db.Reload(); } catch { } }
         finally { CountPending(); gate.Release(); Changed?.Invoke(); }
     }
 
@@ -303,6 +304,7 @@ public static class SyncService
                 Db.Exec(c, "DELETE FROM " + t);
             Db.Exec(c, "DELETE FROM setting WHERE k IN ('company_name', 'branch_name', 'receipt_cfg', 'catalog_full_day', 'stock_full_day')");
             tx.Commit();
+            Db.Reload();
         }
         Db.Set("token", (string?)j["token"]);
         Db.Set("company_id", j["company_id"]?.ToString());
@@ -326,6 +328,6 @@ public static class SyncService
     static string? Str(JsonNode r, string k) => r[k] is JsonValue v ? v.ToString() : null;
     static long Int(JsonNode r, string k, long def = 0) => long.TryParse(Str(r, k), out var n) ? n : double.TryParse(Str(r, k), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var f) ? (long)Math.Round(f) : def;
     static double Dbl(JsonNode r, string k) => double.TryParse(Str(r, k), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : 0;
-    static void SetIn(SqliteConnection c, string k, string? v) =>
-        Db.Exec(c, "INSERT INTO setting (k, v) VALUES ($k, $v) ON CONFLICT(k) DO UPDATE SET v = excluded.v", ("$k", k), ("$v", v));
+    static void SetIn(SqliteConnection c, string k, string? v)
+    { Db.Exec(c, "INSERT INTO setting (k, v) VALUES ($k, $v) ON CONFLICT(k) DO UPDATE SET v = excluded.v", ("$k", k), ("$v", v)); Db.Cached(k, v); }
 }

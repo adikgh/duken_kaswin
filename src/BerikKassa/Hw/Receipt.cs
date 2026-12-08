@@ -9,6 +9,15 @@ public static class Receipt
     public static string Printer => Db.Get("printer");
     public static int Cols => Db.Get("paper", "80") == "58" ? 32 : 48;
 
+    static readonly object gate = new();
+    // Фондық ағында басады; нәтижесін (null = сәтті, әйтпесе қате мәтіні) done арқылы қайтарады
+    public static void Bg(Action work, Action<string?>? done = null) => Task.Run(() =>
+    {
+        try { lock (gate) work(); done?.Invoke(null); }
+        catch (Exception e) { done?.Invoke(e.Message); }
+    });
+    public static void DrawerBg() { var p = Printer; if (p != "") Bg(() => RawPrinter.OpenDrawer(p)); }
+
     public static void PrintSale(string uuid, bool openDrawer)
     {
         if (string.IsNullOrEmpty(Printer)) return;

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -23,10 +23,21 @@ public partial class MainWindow : Window
         // Сенсорлы моноблок: толық экран (тапсырмалар жолағынсыз)
         if (Db.Get("fullscreen", "1") == "1" && Environment.GetEnvironmentVariable("BERIK_SHOT") == null)
         { WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; WindowState = WindowState.Maximized; }
+#if DEBUG
+        // Тексеру: BERIK_SIZE=1366x768 — моноблок экранының өлшемімен ашу
+        if (Environment.GetEnvironmentVariable("BERIK_SIZE") is { } sz && sz.Split('x') is { Length: 2 } wh)
+        { WindowState = WindowState.Normal; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; Left = -5000; Top = 0; Width = double.Parse(wh[0]); Height = double.Parse(wh[1]); }
+#endif
         this.who = who;
         WhoText.Text = who.Name;
         Lines.ItemsSource = cart.Lines;
-        cart.PropertyChanged += (_, _) => { Totals(); MarkTiles(); };
+        // Бір әрекет бірнеше өзгеріс жібереді (сан, сома, жиыны): экранды бір-ақ рет жаңартамыз
+        cart.PropertyChanged += (_, _) =>
+        {
+            if (dirty) return;
+            dirty = true;
+            Dispatcher.BeginInvoke(() => { dirty = false; Totals(); MarkTiles(); }, System.Windows.Threading.DispatcherPriority.Render);
+        };
         SyncService.Changed += OnSync;
         Closed += (_, _) => { SyncService.Changed -= OnSync; customer?.Close(); if (!locking) Application.Current.Shutdown(); };
         Loaded += (_, _) => { LoadCats(); LoadTiles(); Totals(); OnSync(); ParkedState(); Search.Focus(); customer = CustomerWindow.Open(cart);
@@ -64,28 +75,64 @@ public partial class MainWindow : Window
         return b;
     }
 
-    void Cats_Wheel(object s, MouseWheelEventArgs e) { CatsScroll.ScrollToHorizontalOffset(CatsScroll.HorizontalOffset - e.Delta); e.Handled = true; }
 
+    bool dirty;
     List<Product> tiles = [];
-    void LoadTiles()
+    int cols = 4, loadNo;
+
+    // Тауарларды базадан фондық ағында оқимыз: үлкен каталогта да экран қатпайды
+    async void LoadTiles()
     {
         var q = Search.Text.Trim();
-        tiles = Store.Products(q.Length >= 2 ? 0 : catId, q.Length >= 2 ? q : null);
-        Tiles.ItemsSource = tiles;
+        var (cat, text, no) = (q.Length >= 2 ? 0 : catId, q.Length >= 2 ? q : null, ++loadNo);
+        List<Product> list;
+        try { list = await Task.Run(() => Store.Products(cat, text, 600)); }
+        catch { return; }
+        if (no != loadNo) return; // одан кейін жаңа сұрау кетті
+        tiles = list;
+        ShowTiles();
+    }
+
+    // Плиткаларды жолдарға бөлеміз (әр жолда cols дана): виртуалды тізімге керек
+    void ShowTiles()
+    {
+        var rows = new List<Product[]>((tiles.Count + cols - 1) / cols);
+        for (int i = 0; i < tiles.Count; i += cols) rows.Add(tiles.Skip(i).Take(cols).ToArray());
+        Tiles.Tag = cols;
+        Tiles.ItemsSource = rows;
         NoTiles.Visibility = tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MarkTiles();
+    }
+
+    // Экран ені мен масштабқа қарай баған саны (веб-кассада 4)
+    void Tiles_SizeChanged(object s, SizeChangedEventArgs e)
+    {
+        var n = Math.Max(2, Math.Min(4, (int)(Tiles.ActualWidth / 165)));
+        if (n == cols) return;
+        cols = n; ShowTiles();
     }
 
     // Плиткадағы жасыл сан: себетте осы тауардан қанша бар
     void MarkTiles()
     {
-        foreach (var t in tiles) t.InCart = cart.Lines.Where(l => l.ProductId == t.Id).Sum(l => l.IsKg ? 1 : l.Qty);
+        var inCart = new Dictionary<long, double>();
+        foreach (var l in cart.Lines) { inCart.TryGetValue(l.ProductId, out var v); inCart[l.ProductId] = v + (l.IsKg ? 1 : l.Qty); }
+        foreach (var t in tiles) t.InCart = inCart.TryGetValue(t.Id, out var v) ? v : 0;
     }
 
+    // Іздеу: теріп жатқанда әр әріпке базаны сұрамаймыз, 180 мс тыныштықтан кейін бір рет
+    System.Windows.Threading.DispatcherTimer? searchTimer;
     void Search_TextChanged(object sender, TextChangedEventArgs e)
     {
         // Сканер тез тереді: тек сандар болса (штрихкод), Enter-ді күтеміз
-        if (Search.Text.Length == 0 || (Search.Text.Length >= 2 && !Search.Text.All(char.IsDigit))) LoadTiles();
+        if (!(Search.Text.Length == 0 || (Search.Text.Length >= 2 && !Search.Text.All(char.IsDigit)))) return;
+        if (Search.Text.Length == 0) { searchTimer?.Stop(); LoadTiles(); return; }
+        if (searchTimer == null)
+        {
+            searchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+            searchTimer.Tick += (_, _) => { searchTimer.Stop(); LoadTiles(); };
+        }
+        searchTimer.Stop(); searchTimer.Start();
     }
 
     async void Search_KeyDown(object sender, KeyEventArgs e)
@@ -245,14 +292,14 @@ public partial class MainWindow : Window
     {
         if (cart.Count == 0) return;
         var sh = Store.OpenShift();
-        if (sh == null) { Toast("Алдымен ауысымды ашыңыз"); Shift_Click(null, null); sh = Store.OpenShift(); if (sh == null) return; }
+        if (sh == null) { Toast("Алдымен сменаны ашыңыз"); Shift_Click(null, null); sh = Store.OpenShift(); if (sh == null) return; }
         var pay = new PayWindow(cart.Total) { Owner = this };
         customer?.ShowPay(cart.Total);
         LedDisplay.Show(LedDisplay.Total, cart.Total);
         if (pay.ShowDialog() != true || pay.Result == null) { customer?.ShowCart(); Search.Focus(); return; }
         var (uuid, number) = Store.SaveSale(cart, pay.Result, who, sh.Uuid);
-        try { Receipt.PrintSale(uuid, pay.Result.Cash > 0); }
-        catch (Exception ex) { Toast("Чек басылмады: " + ex.Message); }
+        var drawer = pay.Result.Cash > 0;
+        Receipt.Bg(() => Receipt.PrintSale(uuid, drawer), err => { if (err != null) Toast("Чек басылмады: " + err); });
         customer?.ShowThanks(pay.Result.Change);
         if (pay.Result.Change > 0) LedDisplay.Show(LedDisplay.Change, pay.Result.Change); else LedDisplay.Reset();
         cart.Clear();
@@ -263,7 +310,7 @@ public partial class MainWindow : Window
     }
 
     // ---------- Ауысым ----------
-    static string ShiftTitle() { var sh = Store.OpenShift(); return sh == null ? "Ауысым жабық: ашу" : "Ауысым (" + sh.Opened.Substring(11, 5) + "), X/Z-есеп, ақша"; }
+    static string ShiftTitle() { var sh = Store.OpenShift(); return sh == null ? "Смена жабық: ашу" : "Смена (" + sh.Opened.Substring(11, 5) + "), X/Z-есеп, ақша"; }
 
     void Shift_Click(object? s, RoutedEventArgs? e)
     {
@@ -297,7 +344,7 @@ public partial class MainWindow : Window
     void Reprint(string uuid)
     {
         if (Receipt.Printer == "") { Toast("Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        try { Receipt.PrintSale(uuid, false); Toast("Чек басылды"); } catch (Exception ex) { Toast("Чек басылмады: " + ex.Message); }
+        Receipt.Bg(() => Receipt.PrintSale(uuid, false), err => Toast(err == null ? "Чек басылды" : "Чек басылмады: " + err));
     }
 
     // ---------- Мәзір: ақ карточка, иконкалар, жасыл hover (Windows-тың сұр мәзірі емес) ----------
@@ -307,7 +354,7 @@ public partial class MainWindow : Window
         // Мәзір — жеке шағын терезе (Popup емес): басу әрқашан түседі, басқа жерді басса жабылады
         var pop = new Window
         {
-            Owner = this, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false,
+            Owner = this, Tag = "nodim", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false,
             ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, FontFamily = FontFamily,
             Content = new Border
             {
@@ -351,8 +398,8 @@ public partial class MainWindow : Window
         Item("IcDebt", "Қарыздар", () => Debts_Click(null!, null!));
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
         Item("IcSync", "Синхрондау қазір", async () => { Toast("Синхрондалуда…"); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
-        Item("IcBox", "Ақша жәшігін ашу", () => { try { if (Receipt.Printer != "") RawPrinter.OpenDrawer(Receipt.Printer); else Toast("Принтер таңдалмаған"); } catch (Exception ex) { Toast(ex.Message); } });
-        Item("IcGear", "Баптаулар (принтер, таразы)", () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
+        Item("IcBox", "Ақша жәшігін ашу", () => { var pr = Receipt.Printer; if (pr == "") Toast("Принтер таңдалмаған"); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
+        Item("IcGear", "Баптаулар", () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
         Item("IcLogout", "Бағдарламаны жабу", () => { if (cart.Count > 0) Store.Park(cart, "Чек", who); Application.Current.Shutdown(); }, red: true);
         Item("IcLogout", "Кассирді ауыстыру", () => { if (cart.Count > 0) Store.Park(cart, "Чек", who); locking = true; Close(); App.Lock(); }, red: true);
@@ -367,7 +414,7 @@ public partial class MainWindow : Window
         if (st != catStamp) { var first = catStamp == ""; catStamp = st; if (!first || IsLoaded) { LoadCats(); LoadTiles(); } }
         NetDot.Fill = (Brush)FindResource(SyncService.Online ? "Green" : "Red");
         var sh = Store.OpenShift();
-        NetText.Text = (SyncService.Online ? "Онлайн" : "Офлайн") + (SyncService.Pending > 0 ? $" · кезекте {SyncService.Pending}" : "") + (sh == null ? " · ауысым жабық" : "");
+        NetText.Text = (SyncService.Online ? "Онлайн" : "Офлайн") + (SyncService.Pending > 0 ? $" · кезекте {SyncService.Pending}" : "") + (sh == null ? " · смена жабық" : "");
         NetText.Foreground = (Brush)FindResource(sh == null ? "Red" : "Muted");
         NetText.ToolTip = SyncService.LastError ?? (SyncService.LastSync is DateTime d ? "Соңғы синхрон " + d.ToString("HH:mm") : null);
     });

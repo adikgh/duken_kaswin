@@ -22,8 +22,8 @@ public partial class PayWindow : Window
         InitializeComponent();
         this.total = total;
         NumInput.Only(Cash, "int"); NumInput.Only(Prepay, "int"); NumInput.Only(Phone, "phone");
-        PadHost.Content = Numpad.For(Cash, 46);
-        TotalText.Text = Money.Fmt(total);
+        PadHost.Content = Numpad.For(Cash, 68);
+        TotalText.Text = BigTotal.Text = Money.Fmt(total);
         // Веб сияқты: «Дәл» + тұрақты купюралар
         foreach (var n in new[] { total, 1000L, 2000L, 5000L, 10000L, 20000L })
         {
@@ -40,16 +40,13 @@ public partial class PayWindow : Window
     // Панель иесінің бүкіл аумағын жабады: сол жағы күңгірт, оң жағы ақ панель
     void Cover()
     {
-        if (Owner?.Content is not FrameworkElement root) return;
+        if (Owner == null || VisualTreeHelper.GetChildrenCount(Owner) == 0 || VisualTreeHelper.GetChild(Owner, 0) is not FrameworkElement root) return;
         var m = PresentationSource.FromVisual(Owner)!.CompositionTarget!.TransformFromDevice;
         var tl = m.Transform(root.PointToScreen(new Point(0, 0)));
-        Left = tl.X; Top = tl.Y; Width = root.ActualWidth; Height = root.ActualHeight;
-    }
-
-    public override void OnApplyTemplate()
-    {
-        base.OnApplyTemplate();
-        if (GetTemplateChild("PART_Dim") is UIElement dim) dim.MouseLeftButtonDown += (_, _) => DialogResult = false;
+        var br = m.Transform(root.PointToScreen(new Point(root.ActualWidth, root.ActualHeight))); // LayoutTransform (масштаб) ескерілген
+        // Тек оң жақ панель (мөлдір емес терезе): сол жағын Dim күңгірттейді
+        Width = Math.Min(900 * Look.Scale, br.X - tl.X); Height = br.Y - tl.Y;
+        Left = br.X - Width; Top = tl.Y;
     }
 
     void More_Click(object s, RoutedEventArgs e)

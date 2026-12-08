@@ -229,7 +229,7 @@ public partial class OrdersWindow : Window
     {
         if (cur == null || cur.Remote) return;
         if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        try { Receipt.PrintSale(cur.Uuid, false); Ask.Toast(this, "Чек басылды"); } catch (Exception ex) { Ask.Toast(this, "Чек басылмады: " + ex.Message); }
+        { var u = cur.Uuid; Receipt.Bg(() => Receipt.PrintSale(u, false), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err == null ? "Чек басылды" : "Чек басылмады: " + err))); }
     }
 
     void Return_Click(object s, RoutedEventArgs e)
@@ -240,7 +240,7 @@ public partial class OrdersWindow : Window
         if (full) items = cur.Lines.Where(l => l.Left > 0).Select(l => (l, l.Left)).ToList();
         if (items.Count == 0) return;
         var sh = Store.OpenShift();
-        if (sh == null) { Ask.Toast(this, "Алдымен ауысымды ашыңыз"); return; }
+        if (sh == null) { Ask.Toast(this, "Алдымен сменаны ашыңыз"); return; }
         long total = items.Sum(x => (long)Math.Round(x.line.Unit * x.qty));
         long debtOff = Math.Min(total, cur.DebtRest), money = total - debtOff;
         var how = cur.MoneyMethod switch { "qr" => "Kaspi QR арқылы", "transfer" => "картаға", _ => "қолма-қол" };
@@ -249,7 +249,7 @@ public partial class OrdersWindow : Window
         if (money > 0) text += $"\nКлиентке қайтарылады ({how}): {Money.Fmt(money)}.";
         if (!Ask.Confirm(this, full ? "Бас тарту" : "Қайтару", text, full ? "Иә, бас тарту" : "Иә, қайтару", danger: true)) return;
         Orders.Return(cur, items, full ? "Бас тарту" : "Қайтару", who, sh.Uuid);
-        if (money > 0 && cur.MoneyMethod == "cash" && Receipt.Printer != "") { try { RawPrinter.OpenDrawer(Receipt.Printer); } catch { } }
+        if (money > 0 && cur.MoneyMethod == "cash") Receipt.DrawerBg();
         Ask.Toast(this, money > 0 ? $"Қайтарылды. Клиентке {Money.Fmt(money)} беріңіз" : "Қайтарылды");
         _ = SyncService.Now();
         var uuid = cur.Uuid; var remote = cur.Remote;
@@ -351,7 +351,7 @@ public partial class OrdersWindow : Window
         if (amount <= 0) { DebtErr.Text = "Соманы енгізіңіз"; return; }
         if (amount > Rest) { DebtErr.Text = "Қарыздан көп: ең көбі " + Money.Fmt(Rest); return; }
         var sh = Store.OpenShift();
-        if (sh == null) { DebtErr.Text = "Алдымен ауысымды ашыңыз"; return; }
+        if (sh == null) { DebtErr.Text = "Алдымен сменаны ашыңыз"; return; }
         var method = DQr.IsChecked == true ? "qr" : DCard.IsChecked == true ? "transfer" : "cash";
         // Ескі чектен бастап жабамыз; артығы (сервердегі қарыз) — тек телефонмен
         long left = amount;
@@ -363,7 +363,7 @@ public partial class OrdersWindow : Window
             left -= part;
         }
         if (left > 0) Orders.PayDebt(null, client.Phone, client.Name, left, method, who, sh.Uuid);
-        if (method == "cash" && Receipt.Printer != "") { try { RawPrinter.OpenDrawer(Receipt.Printer); } catch { } }
+        if (method == "cash") Receipt.DrawerBg();
         Ask.Toast(this, "Қарыз өтелді: " + Money.Fmt(amount));
         var c = client;
         _ = Task.Run(async () => { await SyncService.Now(); if (await Orders.LoadDebts()) Dispatcher.Invoke(LoadList); });

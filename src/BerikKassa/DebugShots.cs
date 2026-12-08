@@ -28,7 +28,7 @@ static class DebugShots
                     using (var dc = dv.RenderOpen())
                     {
                         dc.DrawRectangle(w.Background ?? Brushes.White, null, new Rect(0, 0, w.ActualWidth, w.ActualHeight));
-                        if (w.Content is Visual v) dc.DrawRectangle(new VisualBrush(v) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w.ActualWidth, w.ActualHeight));
+                        if ((VisualTreeHelper.GetChildrenCount(w) > 0 ? VisualTreeHelper.GetChild(w, 0) : w.Content) is Visual v) dc.DrawRectangle(new VisualBrush(v) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w.ActualWidth, w.ActualHeight));
                     }
                     bmp.Render(dv);
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));

@@ -1,4 +1,4 @@
-﻿using System.Windows.Input;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Net;
 using System.Windows;
@@ -25,7 +25,7 @@ public partial class App : Application
         // Windows 7-де TLS 1.2 әдепкі қосулы емес
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         DispatcherUnhandledException += OnError;
-        Core.Look.Init();
+        Core.Look.Init(); Core.Hover.Init(); Core.Dim.Init();
         // Berik диалогтары: × батырмасы (ApplicationCommands.Close) және тақырыптан сүйреу
         CommandManager.RegisterClassCommandBinding(typeof(Window), new CommandBinding(ApplicationCommands.Close, (s, _) => ((Window)s).Close()));
         EventManager.RegisterClassHandler(typeof(Window), UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler((s, a) =>

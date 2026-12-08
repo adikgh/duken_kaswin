@@ -12,18 +12,22 @@ public static class Db
 
     public static SqliteConnection Open()
     {
-        var c = new SqliteConnection(ConnStr);
+        // Қосылымдар пулда тұрады (Microsoft.Data.Sqlite), сондықтан ашу арзан; WAL режимі Init-те бір рет қойылады
+        var c = new SqliteConnection(connStr ??= ConnStr);
         c.Open();
         using var p = c.CreateCommand();
-        p.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;";
+        p.CommandText = "PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;";
         p.ExecuteNonQuery();
         return c;
     }
+
+    static string? connStr;
 
     public static void Init()
     {
         Directory.CreateDirectory(Dir);
         using var c = Open();
+        Exec(c, "PRAGMA journal_mode=WAL");
         Exec(c, """
             CREATE TABLE IF NOT EXISTS setting (k TEXT PRIMARY KEY, v TEXT);
             CREATE TABLE IF NOT EXISTS catalog (id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT NOT NULL, number INTEGER, color TEXT);
@@ -83,9 +87,29 @@ public static class Db
                 uuid TEXT PRIMARY KEY, sale_uuid TEXT, client_phone TEXT, client_name TEXT, amount INTEGER NOT NULL, method TEXT NOT NULL,
                 user_id INTEGER, shift_uuid TEXT, dt TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0);
             """);
+        // Жылдамдық: тауар тізімі мен қалдық есебі кестені толық оқымауы үшін
+        Exec(c, """
+            CREATE INDEX IF NOT EXISTS sale_item_product ON sale_item(product_id);
+            CREATE INDEX IF NOT EXISTS sale_item_sale ON sale_item(sale_uuid);
+            CREATE INDEX IF NOT EXISTS sale_synced ON sale(synced);
+            CREATE INDEX IF NOT EXISTS sale_shift ON sale(shift_uuid);
+            CREATE INDEX IF NOT EXISTS barcode_product ON barcode(product_id);
+            CREATE INDEX IF NOT EXISTS product_catalog ON product(catalog_id);
+            """);
         Exec(c, "UPDATE sale_item SET uuid = lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-a' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))) WHERE uuid IS NULL");
         Exec(c, "UPDATE shift_cash SET uuid = lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-a' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))) WHERE uuid IS NULL");
+        Reload();
     }
+
+    // Баптаулар жадта тұрады: Get әр шақырған сайын базаны ашпайды (экран жиі сұрайды)
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> cache = new();
+    public static void Reload()
+    {
+        using var c = Open();
+        cache.Clear();
+        foreach (var (k, v) in Query(c, "SELECT k, v FROM setting", r => (r.GetString(0), r.Str(1)))) cache[k] = v;
+    }
+    public static void Cached(string k, string? v) => cache[k] = v;
 
     static void AddCol(SqliteConnection c, string table, string col, string type)
     {
@@ -126,11 +150,11 @@ public static class Db
     // Баптаулар (сервер адресі, құрылғы токені, принтер т.б.)
     public static string Get(string k, string def = "")
     {
-        using var c = Open();
-        return Scalar(c, "SELECT v FROM setting WHERE k = $k", ("$k", k)) as string ?? def;
+        return cache.TryGetValue(k, out var v) && v != null ? v : def;
     }
     public static void Set(string k, string? v)
     {
+        cache[k] = v;
         using var c = Open();
         Exec(c, "INSERT INTO setting (k, v) VALUES ($k, $v) ON CONFLICT(k) DO UPDATE SET v = excluded.v", ("$k", k), ("$v", v));
     }

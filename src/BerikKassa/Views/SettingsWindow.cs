@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using BerikKassa.Core;
@@ -26,18 +26,17 @@ public class SettingsWindow : Window
         DockPanel.SetDock(save, Dock.Bottom);
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { DialogResult = false; e.Handled = true; } };
 
-        // Экран өлшемі мен шрифт: басқан сәтте бүкіл бағдарламаға қолданылады
-        var u = Section("Экран өлшемі және шрифт", "IcGear");
+        // Экран өлшемі және мәтін өлшемі (шрифт түрі әрқашан Nunito): басқан сәтте бүкіл бағдарламаға қолданылады
+        var u = Section("Экран және мәтін өлшемі", "IcGear");
         void Live(string k, string v) { Db.Set(k, v); Look.ApplyAll(); sv.MaxHeight = MaxH(); }
-        var sc = Options(u, "Барлық өлшем (батырма, мәтін, терезе)", "ui_scale", ["80", "90", "100", "110", "125", "150"], null,
-            ["80%", "90%", "100%", "110%", "125%", "150%"], v => Live("ui_scale", v), 54);
-        var fo = Options(u, "Шрифт түрі", "ui_font", ["", "Segoe UI", "Arial", "Tahoma", "Calibri", "Verdana"], null,
-            ["Nunito (әдепкі)", "Segoe UI", "Arial", "Tahoma", "Calibri", "Verdana"], v => Live("ui_font", v), 54);
-        foreach (var rb in fo.Children.OfType<RadioButton>()) if (rb.Tag is string f && f != "") rb.FontFamily = new FontFamily(f);
-        Action(u, "Әдепкіге қайтару", () =>
+        var sc = Options(u, "Жалпы өлшем: батырма, мәтін, терезе бірге үлкейеді", "ui_scale", ["80", "90", "100", "110", "125", "150"], null,
+            ["80%", "90%", "100%", "110%", "125%", "150%"], v => Live("ui_scale", v), 54, Look.DefScale);
+        var fs = Options(u, "Мәтін өлшемі: тек жазу үлкейеді, батырмалар орнында", "ui_fontsize", ["85", "100", "115", "130", "145"], null,
+            ["Кіші", "Қалыпты", "Үлкен", "Өте үлкен", "Ең үлкен"], v => Live("ui_fontsize", v), 54, Look.DefFontSize);
+        Action(u, "Бастапқы қалпына келтіру", () =>
         {
             foreach (var rb in sc.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefScale;
-            foreach (var rb in fo.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefFont;
+            foreach (var rb in fs.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefFontSize;
         });
 
         var p = Section("Чек принтері", "IcPrint");
@@ -47,8 +46,8 @@ public class SettingsWindow : Window
         {
             Save();
             if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған"); return; }
-            try { RawPrinter.Send(Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line("Принтер жұмыс істейді").Line("Қазақша: әғқңөұүһі").Cut().Bytes()); Ask.Toast(this, "Жіберілді"); }
-            catch (Exception e) { Ask.Toast(this, e.Message); }
+            var (pr, data) = (Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line("Принтер жұмыс істейді").Line("Қазақша: әғқңөұүһі").Cut().Bytes());
+            Receipt.Bg(() => RawPrinter.Send(pr, data), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
         });
 
         var s = Section("Таразы", "IcScale");
@@ -89,12 +88,12 @@ public class SettingsWindow : Window
         return inner;
     }
 
-    WrapPanel Options(Panel to, string label, string key, string[] fixedValues, IEnumerable<string>? more = null, string[]? titles = null, Action<string>? changed = null, double h = 44)
+    WrapPanel Options(Panel to, string label, string key, string[] fixedValues, IEnumerable<string>? more = null, string[]? titles = null, Action<string>? changed = null, double h = 44, string? def = null)
     {
         to.Children.Add(Ask.Label(label, 10));
         var values = fixedValues.Concat(more ?? []).Distinct().ToList();
-        var cur = Db.Get(key, values.FirstOrDefault() ?? "");
-        if (!values.Contains(cur)) cur = values.FirstOrDefault() ?? "";
+        var cur = Db.Get(key, def ?? values.FirstOrDefault() ?? "");
+        if (!values.Contains(cur)) cur = def ?? values.FirstOrDefault() ?? "";
         var wrap = new WrapPanel();
         var group = "g_" + key;
         foreach (var (v, i) in values.Select((v, i) => (v, i)))

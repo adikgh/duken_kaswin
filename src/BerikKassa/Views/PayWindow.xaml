@@ -3,7 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Сақтау" Style="{StaticResource Drawer}" WindowStartupLocation="Manual" PreviewKeyDown="Window_PreviewKeyDown">
   <!-- Веб-кассаның төлем панелі (.acc_drw): нөмір → қосымша → төлем түрі → клиент берді → сдача; төменде жалпы сома мен «Төлеу» -->
-  <DockPanel>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition /></Grid.ColumnDefinitions>
+    <!-- Сол жақ: төлейтін сома және сенсорлы сан пернетақтасы (әрқашан көз алдында, сырғытудың керегі жоқ) -->
+    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="20,18,20,20">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="Төлеуге" FontSize="14" Foreground="{StaticResource Muted}" />
+          <TextBlock x:Name="BigTotal" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0" />
+        </StackPanel>
+        <ContentControl x:Name="PadHost" VerticalAlignment="Bottom" Focusable="False" />
+      </DockPanel>
+    </Border>
+  <DockPanel Grid.Column="1">
     <!-- .pay_foot -->
     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="32,18,32,20">
       <StackPanel>
@@ -108,11 +120,10 @@
                 <TextBlock x:Name="StateLabel" Text="Сдача (қайтарым):" FontSize="15" VerticalAlignment="Center" />
               </DockPanel>
             </Border>
-            <!-- Сенсорлы сан пернетақтасы: фокустағы өріске жазады (клиент берді, нөмір, аралас т.б.) -->
-            <ContentControl x:Name="PadHost" />
           </StackPanel>
         </Border>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
+  </Grid>
 </Window>
