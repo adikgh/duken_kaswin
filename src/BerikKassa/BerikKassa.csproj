@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Berik Duken: Windows касса (нативті WPF, webview жоқ). Жергілікті база SQLite, сервермен api/sync арқылы синхрон.
+       .NET Framework 4.8: Windows 7 SP1, 8.1, 10, 11 (10/11-де ол дайын тұр, Win7-ге орнатқыш қосады). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>BerikDuken</AssemblyName>
+    <RootNamespace>BerikKassa</RootNamespace>
+    <Version>0.3.0</Version>
+    <Company>Berik</Company>
+    <Product>Berik Duken</Product>
+    <AssemblyTitle>Berik Duken</AssemblyTitle>
+    <PlatformTarget>x86</PlatformTarget>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>ru;kk</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+    <PackageReference Include="System.Net.Http.Json" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Nunito (OFL): Berik веб-кассасындағы қаріп -->
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Assets\logo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

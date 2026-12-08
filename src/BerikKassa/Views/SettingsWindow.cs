@@ -1,0 +1,130 @@
+﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using BerikKassa.Core;
+using BerikKassa.Data;
+using BerikKassa.Hw;
+
+namespace BerikKassa.Views;
+
+// Құрылғы баптаулары (Berik стилі): чек принтері, қағаз ені, таразы, Kaspi терминал, клиент экраны.
+// Тізім орнына сегмент-батырмалар (Windows-тың сұр ComboBox-ы жоқ).
+public class SettingsWindow : Window
+{
+    readonly StackPanel body = new();
+    readonly List<(string k, Func<string> get)> saves = [];
+
+    static double MaxH() => Math.Min(720, SystemParameters.WorkArea.Height / Look.Scale - 200);
+    static T R<T>(string k) => (T)Application.Current.FindResource(k);
+
+    public SettingsWindow()
+    {
+        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = "Баптаулар";
+        var sv = new ScrollViewer { Content = body, MaxHeight = MaxH(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(0, 0, 6, 0) };
+        var save = Ask.Ok("Сақтау", () => { Save(); DialogResult = true; });
+        Content = new DockPanel { Width = 620, Children = { save, sv } };
+        DockPanel.SetDock(save, Dock.Bottom);
+        PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { DialogResult = false; e.Handled = true; } };
+
+        // Экран өлшемі мен шрифт: басқан сәтте бүкіл бағдарламаға қолданылады
+        var u = Section("Экран өлшемі және шрифт", "IcGear");
+        void Live(string k, string v) { Db.Set(k, v); Look.ApplyAll(); sv.MaxHeight = MaxH(); }
+        var sc = Options(u, "Барлық өлшем (батырма, мәтін, терезе)", "ui_scale", ["80", "90", "100", "110", "125", "150"], null,
+            ["80%", "90%", "100%", "110%", "125%", "150%"], v => Live("ui_scale", v), 54);
+        var fo = Options(u, "Шрифт түрі", "ui_font", ["", "Segoe UI", "Arial", "Tahoma", "Calibri", "Verdana"], null,
+            ["Nunito (әдепкі)", "Segoe UI", "Arial", "Tahoma", "Calibri", "Verdana"], v => Live("ui_font", v), 54);
+        foreach (var rb in fo.Children.OfType<RadioButton>()) if (rb.Tag is string f && f != "") rb.FontFamily = new FontFamily(f);
+        Action(u, "Әдепкіге қайтару", () =>
+        {
+            foreach (var rb in sc.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefScale;
+            foreach (var rb in fo.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefFont;
+        });
+
+        var p = Section("Чек принтері", "IcPrint");
+        Options(p, "Принтер", "printer", [""], RawPrinter.List(), ["Жоқ"]);
+        Options(p, "Қағаз ені", "paper", ["80", "58"], null, ["80 мм", "58 мм"]);
+        Action(p, "Тексеру чегі", () =>
+        {
+            Save();
+            if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған"); return; }
+            try { RawPrinter.Send(Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line("Принтер жұмыс істейді").Line("Қазақша: әғқңөұүһі").Cut().Bytes()); Ask.Toast(this, "Жіберілді"); }
+            catch (Exception e) { Ask.Toast(this, e.Message); }
+        });
+
+        var s = Section("Таразы", "IcScale");
+        Options(s, "COM-порт", "scale_port", [""], Scale.Ports(), ["Жоқ"]);
+        Options(s, "Жылдамдығы", "scale_baud", ["9600", "4800", "19200", "2400"]);
+        Field(s, "Таразыға сұрау (көбіне бос; CAS үшін W, Штрих үшін 05)", "scale_req");
+        Action(s, "Таразыны тексеру", async () => { Save(); var kg = await Scale.Read(); Ask.Toast(this, kg is double v ? $"Салмақ: {v:0.000} кг" : "Салмақ оқылмады"); });
+
+        var d = Section("Сатып алушы таблосы (LED)", "IcCard");
+        Options(d, "COM-порт", "led_port", [""], Hw.LedDisplay.Port == "" ? Scale.Ports() : Scale.Ports().Append(Hw.LedDisplay.Port), ["Жоқ"]);
+        Options(d, "Жылдамдығы", "led_baud", ["2400", "9600", "4800", "19200"]);
+        Action(d, "Таблоны тексеру", () => { Save(); Hw.LedDisplay.Show(Hw.LedDisplay.Total, 88888888); Ask.Toast(this, Hw.LedDisplay.Port == "" ? "Порт таңдалмаған" : "Таблода 88888888 шығуы керек"); });
+        Action(d, "Портты табу: әр портқа өз нөмірін жібереді", () => { Save(); Hw.LedDisplay.ProbeAll(int.TryParse(Db.Get("led_baud", "2400"), out var bd) ? bd : 2400); Ask.Toast(this, "Таблода шыққан сан — порт нөмірі (3333 = COM3)"); });
+
+        var k = Section("Kaspi POS терминал", "IcCard");
+        Field(k, "Терминал IP (жоқ болса бос)", "kaspi_ip");
+
+        var o = Section("Экран және қалдық", "IcGear");
+        Options(o, $"Клиент экраны (экран саны: {System.Windows.Forms.Screen.AllScreens.Length})", "customer_screen", ["0", "1"], null, ["Жоқ", "Екінші экранда"]);
+        Options(o, "Толық экран (сенсорлы моноблок)", "fullscreen", ["1", "0"], null, ["Иә", "Жоқ"]);
+        Options(o, "Қалдық жетпесе ескерту", "stock_warn", ["1", "0"], null, ["Иә", "Жоқ"]);
+    }
+
+    void Save() { foreach (var (k, get) in saves) Db.Set(k, get()); }
+
+    StackPanel Section(string title, string icon)
+    {
+        var inner = new StackPanel();
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+        head.Children.Add(new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 0, 10, 0), Child = new System.Windows.Shapes.Path { Data = R<Geometry>(icon), Style = R<Style>("Ic") } });
+        head.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        inner.Children.Add(head);
+        body.Children.Add(new Border
+        {
+            Background = Brushes.White, BorderBrush = R<Brush>("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(18, 14, 18, 16), Margin = new Thickness(0, 0, 0, 12), Child = inner,
+        });
+        return inner;
+    }
+
+    WrapPanel Options(Panel to, string label, string key, string[] fixedValues, IEnumerable<string>? more = null, string[]? titles = null, Action<string>? changed = null, double h = 44)
+    {
+        to.Children.Add(Ask.Label(label, 10));
+        var values = fixedValues.Concat(more ?? []).Distinct().ToList();
+        var cur = Db.Get(key, values.FirstOrDefault() ?? "");
+        if (!values.Contains(cur)) cur = values.FirstOrDefault() ?? "";
+        var wrap = new WrapPanel();
+        var group = "g_" + key;
+        foreach (var (v, i) in values.Select((v, i) => (v, i)))
+        {
+            var rb = new RadioButton
+            {
+                Style = R<Style>("Seg"), GroupName = group, Height = h, FontSize = 14, Tag = v, IsChecked = v == cur, MaxWidth = 560,
+                Content = new TextBlock { Text = titles != null && i < titles.Length ? titles[i] : v, TextTrimming = TextTrimming.CharacterEllipsis },
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(rb, key + "=" + v);
+            if (changed != null) rb.Checked += (_, _) => changed(v);
+            wrap.Children.Add(rb);
+        }
+        to.Children.Add(wrap);
+        saves.Add((key, () => wrap.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Tag as string ?? ""));
+        return wrap;
+    }
+
+    void Field(Panel to, string label, string key)
+    {
+        to.Children.Add(Ask.Label(label, 10));
+        var t = new TextBox { Style = R<Style>("FormField"), Text = Db.Get(key) };
+        to.Children.Add(t);
+        saves.Add((key, () => t.Text.Trim()));
+    }
+
+    static void Action(Panel to, string text, Action click)
+    {
+        var b = new Button { Content = text, Style = R<Style>("GrayBtn"), Height = 44, FontSize = 15, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        b.Click += (_, _) => click();
+        to.Children.Add(b);
+    }
+}

@@ -1,0 +1,76 @@
+﻿using System.Windows.Input;
+using System.Windows.Media;
+using System.Net;
+using System.Windows;
+using System.Windows.Threading;
+using BerikKassa.Data;
+using BerikKassa.Sync;
+using BerikKassa.Views;
+
+namespace BerikKassa;
+
+public partial class App : Application
+{
+    public App()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try { Directory.CreateDirectory(Db.Dir); File.AppendAllText(Path.Combine(Db.Dir, "error.log"), $"{DateTime.Now:s} {e.ExceptionObject}\n\n"); } catch { }
+        };
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        // Windows 7-де TLS 1.2 әдепкі қосулы емес
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        DispatcherUnhandledException += OnError;
+        Core.Look.Init();
+        // Berik диалогтары: × батырмасы (ApplicationCommands.Close) және тақырыптан сүйреу
+        CommandManager.RegisterClassCommandBinding(typeof(Window), new CommandBinding(ApplicationCommands.Close, (s, _) => ((Window)s).Close()));
+        EventManager.RegisterClassHandler(typeof(Window), UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler((s, a) =>
+        {
+            for (var d = a.OriginalSource as DependencyObject; d != null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : null)
+                if (d is FrameworkElement { Tag: "drag" }) { try { ((Window)s).DragMove(); } catch { } return; }
+        }));
+
+        // Бір кассада бір ғана программа
+        mutex = new Mutex(true, "BerikKassa.Single", out var first);
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("BERIK_SHOT") != null) first = true; // скрин үшін екінші дана
+#endif
+        if (!first) { MessageBox.Show("Касса программасы ашық тұр."); Shutdown(); return; }
+
+        Db.Init();
+#if DEBUG
+        DebugShots.Start();
+#endif
+        if (Db.Get("token").Length != 64)
+        {
+            if (new SetupWindow().ShowDialog() != true) { Shutdown(); return; }
+        }
+        SyncService.Start();
+        Lock();
+    }
+
+    Mutex? mutex;
+
+    // Кассирдің PIN-мен кіруі; MainWindow жабылса не «Бұғаттау» басылса қайта шақырылады
+    public static void Lock()
+    {
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("BERIK_PIN") is { } dp && Core.Store.StaffByPin(dp) is { } dw) { new MainWindow(dw).Show(); return; }
+#endif
+        var pin = new PinWindow();
+        if (pin.ShowDialog() != true || pin.Who == null) { Current.Shutdown(); return; }
+        var main = new MainWindow(pin.Who);
+        main.Show();
+    }
+
+    void OnError(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        try { File.AppendAllText(Path.Combine(Db.Dir, "error.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
+        MessageBox.Show("Қате: " + e.Exception.Message, "Berik Duken", MessageBoxButton.OK, MessageBoxImage.Warning);
+        e.Handled = true;
+    }
+}
