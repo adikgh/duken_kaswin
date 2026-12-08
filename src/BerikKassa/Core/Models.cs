@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -15,12 +15,17 @@ public class Product : Notify
     public bool ChangePrice { get; set; }
     public double Stock { get; set; }
     public string? Color { get; set; }
-    public bool IsKg => Unit?.Trim().ToLowerInvariant() is "kg" or "кг";
+    public string? UnitName { get; set; }   // серверден: дана, кг, г, л, мл, м ...
+    public bool? FracRaw { get; set; }      // серверден: бөлшек санмен сатыла ма
+    public bool IsWeight => Unit?.Trim().ToLowerInvariant() is "kg" or "кг"; // таразыдан оқылады
+    // Бөлшек санмен сатылатын тауар (кг, литр, метр): қосқанда мөлшері сұралады
+    public bool IsKg => FracRaw ?? IsWeight;
+    public string U => !string.IsNullOrWhiteSpace(UnitName) ? UnitName!.Trim() : IsWeight ? "кг" : "дана";
     public bool Low => Stock <= 0;
-    public string StockText => Stock.ToString("0.###") + (IsKg ? " кг" : " дана");
-    public string PriceText => Money.Fmt(Price) + (IsKg ? " / кг" : "");
+    public string StockText => Stock.ToString("0.###") + " " + U;
+    public string PriceText => Money.Fmt(Price) + (IsKg ? " / " + U : "");
     // Веб-кассадағыдай: «27000 ₸», салмақтыда «3000 ₸/кг»
-    public string WebPrice => Price + " ₸" + (IsKg ? "/кг" : "");
+    public string WebPrice => Price + " ₸" + (IsKg ? "/" + U : "");
 
     // Плитка түсі веб-кассадағыдай: санат түсінің 7% фоны, 22% жиегі (hover 12% / 45%)
     public System.Windows.Media.Brush Accent => Ui.Brush(Ui.CatColor(Color));
@@ -67,11 +72,12 @@ public class CartLine : Notify
     int no;
     public int No { get => no; set { no = value; On(); On(nameof(Title)); } }
     public string Title => $"{no}. {Name}";
-    public string QtyLabel => "x " + (IsKg ? Qty.ToString("0.###") + " кг" : Qty.ToString("0") + " шт");
+    public string QtyLabel => "x " + (IsKg ? Qty.ToString("0.###") + " " + Unit : Qty.ToString("0") + " шт");
     public bool One => !IsKg && Qty <= 1;
     public long ProductId { get; set; }
     public string Name { get; set; } = "";
     public bool IsKg { get; set; }
+    public string Unit { get; set; } = "кг";
     long price; double qty;
     public long Price { get => price; set { price = value; On(); On(nameof(Sum)); On(nameof(PriceText)); On(nameof(SumText)); } }
     // Даналы тауарда бүтін сан, салмақтыда кг (0.001 дәлдікпен)
@@ -79,7 +85,7 @@ public class CartLine : Notify
     public long Sum => (long)Math.Round(Price * Qty);
     public string PriceText => Money.Fmt(Price);
     public string SumText => Money.Fmt(Sum);
-    public string QtyText => IsKg ? Qty.ToString("0.###") + " кг" : Qty.ToString("0");
+    public string QtyText => IsKg ? Qty.ToString("0.###") + " " + Unit : Qty.ToString("0");
 }
 
 public class Cart : Notify
@@ -106,7 +112,7 @@ public class Cart : Notify
     {
         var line = p.IsKg ? null : Lines.FirstOrDefault(l => l.ProductId == p.Id && l.Price == p.Price);
         if (line != null) { line.Qty += qty; return line; }
-        line = new CartLine { ProductId = p.Id, Name = p.Name, IsKg = p.IsKg, Price = p.Price };
+        line = new CartLine { ProductId = p.Id, Name = p.Name, IsKg = p.IsKg, Unit = p.IsKg ? p.U : "дана", Price = p.Price };
         line.Qty = qty;
         Lines.Add(line);
         return line;

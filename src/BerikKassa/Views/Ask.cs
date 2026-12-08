@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -63,10 +63,10 @@ public static class Ask
         double.TryParse(s.Replace(',', '.').Replace(" ", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v >= 0;
 
     // Салмақ (кг): үлкен өріс, жылдам чиптер, ±0.1 қадам, сома бірден көрінеді
-    public static double? Weight(Window owner, string name, long price, double value = 0)
+    public static double? Weight(Window owner, string name, long price, double value = 0, string unit = "кг")
     {
         var body = new StackPanel();
-        body.Children.Add(new TextBlock { Text = Money.Fmt(price) + " / кг", FontSize = 15, Foreground = R<Brush>("Muted"), Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = Money.Fmt(price) + " / " + unit, FontSize = 15, Foreground = R<Brush>("Muted"), Margin = new Thickness(0, 0, 0, 14) });
 
         var row = new DockPanel();
         Button Step(string ic, double d)
@@ -77,7 +77,7 @@ public static class Ask
             return b;
         }
         var minus = Step("IcMinus", -1); var plus = Step("IcPlus", 1);
-        var box = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = "0.000 кг", Text = value > 0 ? value.ToString("0.###", CultureInfo.InvariantCulture) : "", HorizontalContentAlignment = HorizontalAlignment.Center }, "dec");
+        var box = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = "0.000 " + unit, Text = value > 0 ? value.ToString("0.###", CultureInfo.InvariantCulture) : "", HorizontalContentAlignment = HorizontalAlignment.Center }, "dec");
         System.Windows.Automation.AutomationProperties.SetAutomationId(box, "AskBox");
         row.Children.Add(minus); row.Children.Add(plus); row.Children.Add(box);
         body.Children.Add(row);
@@ -90,7 +90,7 @@ public static class Ask
         var chips = new System.Windows.Controls.Primitives.UniformGrid { Columns = 6, Margin = new Thickness(0, 12, -8, 0) };
         foreach (var k in new[] { 0.1, 0.25, 0.5, 1, 1.5, 2 })
         {
-            var c = new Button { Style = R<Style>("Chip"), MinWidth = 0, Padding = new Thickness(4, 0, 4, 0), Content = k.ToString("0.##", CultureInfo.InvariantCulture) + " кг" };
+            var c = new Button { Style = R<Style>("Chip"), MinWidth = 0, Padding = new Thickness(4, 0, 4, 0), Content = k.ToString("0.##", CultureInfo.InvariantCulture) + " " + unit };
             c.Click += (_, _) => Set(k);
             chips.Children.Add(c);
         }
@@ -113,7 +113,7 @@ public static class Ask
         Window w = null!;
         var err = new TextBlock { Foreground = R<Brush>("Red"), Margin = new Thickness(0, 8, 0, 0) };
         body.Children.Add(err);
-        body.Children.Add(Ok("Себетке қосу", () => { if (Cur() > 0) w.DialogResult = true; else err.Text = "Салмағын енгізіңіз"; }));
+        body.Children.Add(Ok("Себетке қосу", () => { if (Cur() > 0) w.DialogResult = true; else err.Text = "Мөлшерін енгізіңіз"; }));
         w = Shell(owner, name, body, 500);
         w.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
         return w.ShowDialog() == true ? Math.Round(Cur(), 3) : null;

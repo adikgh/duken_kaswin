@@ -18,7 +18,8 @@ public class OrderLine
     public double Returned { get; set; }
     public double Left => Math.Max(0, Qty - Returned);
     public long Unit => Qty > 0 ? (long)Math.Round(Sum / Qty) : Price;
-    public string QtyText => Weight is double w ? w.ToString("0.###") + " кг" : Qty.ToString("0.###") + " шт";
+    public string? UnitName { get; set; }
+    public string QtyText => Weight is double w ? w.ToString("0.###") + " " + (UnitName ?? "кг") : Qty.ToString("0.###") + " шт";
 }
 
 public class OrderView
@@ -151,12 +152,13 @@ public static class Orders
         if (o == null) return null;
         o.Lines = Db.Query(c, """
             SELECT i.uuid, i.product_id, i.name, CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END, i.weight, i.price, i.sum,
-                   (SELECT ifnull(sum(ri.qty), 0) FROM sale_return_item ri JOIN sale_return r ON r.uuid = ri.return_uuid WHERE ri.item_uuid = i.uuid)
+                   (SELECT ifnull(sum(ri.qty), 0) FROM sale_return_item ri JOIN sale_return r ON r.uuid = ri.return_uuid WHERE ri.item_uuid = i.uuid),
+                   ifnull(i.unit, (SELECT unit_name FROM product WHERE id = i.product_id))
             FROM sale_item i WHERE i.sale_uuid = $u ORDER BY i.id
             """, r => new OrderLine
         {
             ItemUuid = r.Str(0), ProductId = r.Long(1), Name = r.Str(2) ?? "", Qty = r.Dbl(3), Weight = r.IsDBNull(4) ? null : r.GetDouble(4),
-            Price = r.Long(5), Sum = r.Long(6), Returned = r.Dbl(7),
+            Price = r.Long(5), Sum = r.Long(6), Returned = r.Dbl(7), UnitName = r.Str(8),
         }, ("$u", uuid));
         return o;
     }

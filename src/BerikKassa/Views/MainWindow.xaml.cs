@@ -189,10 +189,10 @@ public partial class MainWindow : Window
         // Салмақты тауар: штрихкодта салмақ жоқ болса, таразыдан не қолмен
         if (p.IsKg && !(fromBarcode && qty != 1))
         {
-            double? kg = Scale.Enabled ? await Scale.Read() : null;
+            double? kg = Scale.Enabled && p.IsWeight ? await Scale.Read() : null;
             if (kg is not > 0)
             {
-                var s = Ask.Weight(this, p.Name, p.Price);
+                var s = Ask.Weight(this, p.Name, p.Price, 0, p.U);
                 if (s == null) { Search.Focus(); return; }
                 kg = s.Value;
             }
@@ -223,7 +223,7 @@ public partial class MainWindow : Window
 
     void EditQty(CartLine l)
     {
-        var v = l.IsKg ? Ask.Weight(this, l.Name, l.Price, l.Qty) : Ask.Number(this, l.Name, "Саны", l.Qty.ToString("0.###"));
+        var v = l.IsKg ? Ask.Weight(this, l.Name, l.Price, l.Qty, l.Unit) : Ask.Number(this, l.Name, "Саны", l.Qty.ToString("0.###"));
         if (v is > 0) l.Qty = v.Value;
         Search.Focus();
     }
@@ -282,7 +282,7 @@ public partial class MainWindow : Window
         if (cart.Count > 0) Store.Park(cart, "Чек", who);
         cart.Clear();
         var p = list[pick];
-        foreach (var l in p.Lines) cart.Add(new Product { Id = l.ProductId, Name = l.Name, Unit = l.IsKg ? "kg" : null, Price = l.Price }, l.Qty);
+        foreach (var l in p.Lines) cart.Add(new Product { Id = l.ProductId, Name = l.Name, Unit = l.IsKg && (l.Unit ?? "кг") == "кг" ? "kg" : null, FracRaw = l.IsKg, UnitName = l.IsKg ? l.Unit ?? "кг" : null, Price = l.Price }, l.Qty);
         Store.Unpark(p.Id);
         ParkedState(); Search.Focus();
     }

@@ -71,6 +71,10 @@ public static class Db
             """);
         // Жаңа бағандар (API 3): ескі базаға қосылады
         AddCol(c, "sale_item", "uuid", "TEXT");
+        // Өлшем бірлігі (catalog.php: unit_name, frac): литр, метр т.б. бөлшек санмен сатылады
+        AddCol(c, "product", "unit_name", "TEXT");
+        AddCol(c, "product", "frac", "INTEGER");
+        AddCol(c, "sale_item", "unit", "TEXT");
         AddCol(c, "shift_cash", "uuid", "TEXT");
         AddCol(c, "shift_cash", "synced", "INTEGER NOT NULL DEFAULT 0");
         AddCol(c, "shift", "number", "INTEGER");

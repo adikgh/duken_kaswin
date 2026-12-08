@@ -25,8 +25,8 @@ public static class Receipt
         var s = Db.Query(c, "SELECT number, dt, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone FROM sale WHERE uuid = $u",
             r => (n: r.Long(0), dt: r.Str(1), total: r.Long(2), disc: r.Long(3), cash: r.Long(4), qr: r.Long(5), card: r.Long(6), debt: r.Long(7), chg: r.Long(8), ph: r.Str(9)),
             ("$u", uuid)).First();
-        var items = Db.Query(c, "SELECT name, qty, price, weight, sum FROM sale_item WHERE sale_uuid = $u ORDER BY id",
-            r => (name: r.Str(0) ?? "", qty: r.Dbl(1), price: r.Long(2), kg: !r.IsDBNull(3), sum: r.Long(4)), ("$u", uuid));
+        var items = Db.Query(c, "SELECT name, qty, price, weight, sum, unit FROM sale_item WHERE sale_uuid = $u ORDER BY id",
+            r => (name: r.Str(0) ?? "", qty: r.Dbl(1), price: r.Long(2), kg: !r.IsDBNull(3), sum: r.Long(4), unit: r.Str(5) ?? "кг"), ("$u", uuid));
 
         var p = new EscPos(Cols);
         p.Center().Bold().Line(Db.Get("company_name", "Berik")).Bold(false);
@@ -36,7 +36,7 @@ public static class Receipt
         foreach (var it in items)
         {
             p.Line($"{++i}. {it.name}");
-            var q = it.kg ? it.qty.ToString("0.###") + " кг" : it.qty.ToString("0");
+            var q = it.kg ? it.qty.ToString("0.###") + " " + it.unit : it.qty.ToString("0");
             p.Pair($"   {q} x {it.price:#,0}", $"{it.sum:#,0}");
         }
         p.Sep();

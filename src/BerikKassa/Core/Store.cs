@@ -1,4 +1,4 @@
-﻿using BerikKassa.Data;
+using BerikKassa.Data;
 using Microsoft.Data.Sqlite;
 
 namespace BerikKassa.Core;
@@ -9,11 +9,11 @@ public static class Store
     // Қалдық = сервердегі қалдық − серверге әлі жетпеген жергілікті сатулар
     const string ProductCols = "p.id, p.catalog_id, p.name, p.price, p.unit, p.article, p.change_price, " +
         "ifnull(s.qty, 0) - ifnull((SELECT sum(i.qty) FROM sale_item i JOIN sale x ON x.uuid = i.sale_uuid WHERE x.synced = 0 AND i.product_id = p.id), 0), " +
-        "(SELECT color FROM catalog WHERE id = p.catalog_id)";
+        "(SELECT color FROM catalog WHERE id = p.catalog_id), p.unit_name, p.frac";
     static Product Map(SqliteDataReader r) => new()
     {
         Id = r.Long(0), CatalogId = r.Long(1), Name = r.Str(2) ?? "", Price = r.Long(3), Unit = r.Str(4),
-        Article = r.Str(5), ChangePrice = r.Long(6) == 1, Stock = r.Dbl(7), Color = r.Str(8),
+        Article = r.Str(5), ChangePrice = r.Long(6) == 1, Stock = r.Dbl(7), Color = r.Str(8), UnitName = r.Str(9), FracRaw = r.IsDBNull(10) ? null : r.Long(10) == 1,
     };
 
     public static List<(long Id, string Name, string? Color)> Catalogs()
@@ -114,8 +114,8 @@ public static class Store
             ("$ph", pay.ClientPhone), ("$cn", pay.ClientName));
         foreach (var l in cart.Lines)
         {
-            Db.Exec(c, "INSERT INTO sale_item (sale_uuid, uuid, product_id, name, qty, price, weight, sum) VALUES ($u, $iu, $p, $n, $q, $pr, $w, $s)",
-                ("$u", uuid), ("$iu", Guid.NewGuid().ToString()), ("$p", l.ProductId), ("$n", l.Name), ("$q", l.Qty), ("$pr", l.Price), ("$w", l.IsKg ? l.Qty : null), ("$s", l.Sum));
+            Db.Exec(c, "INSERT INTO sale_item (sale_uuid, uuid, product_id, name, qty, price, weight, sum, unit) VALUES ($u, $iu, $p, $n, $q, $pr, $w, $s, $un)",
+                ("$u", uuid), ("$iu", Guid.NewGuid().ToString()), ("$p", l.ProductId), ("$n", l.Name), ("$q", l.Qty), ("$pr", l.Price), ("$w", l.IsKg ? l.Qty : null), ("$s", l.Sum), ("$un", l.IsKg ? l.Unit : null));
         }
         Db.Exec(c, "UPDATE shift SET synced = 0 WHERE uuid = $s", ("$s", shiftUuid)); // ауысым жиынтығы серверде жаңарсын
         tx.Commit();
@@ -190,11 +190,11 @@ public static class Store
     // ---------- Кейінге қалдырылған чектер ----------
     public static void Park(Cart cart, string name, Staff who)
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(cart.Lines.Select(l => new ParkLine(l.ProductId, l.Name, l.IsKg, l.Price, l.Qty)).ToList());
+        var json = System.Text.Json.JsonSerializer.Serialize(cart.Lines.Select(l => new ParkLine(l.ProductId, l.Name, l.IsKg, l.Price, l.Qty, l.Unit)).ToList());
         using var c = Db.Open();
         Db.Exec(c, "INSERT INTO parked (name, dt, user_id, json) VALUES ($n, $d, $u, $j)", ("$n", name), ("$d", Db.Now()), ("$u", who.UserId), ("$j", json));
     }
-    public record ParkLine(long ProductId, string Name, bool IsKg, long Price, double Qty);
+    public record ParkLine(long ProductId, string Name, bool IsKg, long Price, double Qty, string? Unit = null);
     public record Parked(long Id, string Name, string Dt, List<ParkLine> Lines)
     {
         public long Total => Lines.Sum(l => (long)Math.Round(l.Price * l.Qty));

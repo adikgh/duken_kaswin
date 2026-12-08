@@ -95,13 +95,14 @@ public static class SyncService
         {
             ids.Add(Int(r, "id"));
             Db.Exec(c, """
-                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale)
-                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale)
+                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac)
+                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr)
                 """,
                 ("$id", Int(r, "id")), ("$cat", Int(r, "catalog_id")), ("$n", Str(r, "name_kz") ?? Str(r, "name_ru") ?? ""),
                 ("$nru", Str(r, "name_ru")), ("$price", Int(r, "price")), ("$cost", Dbl(r, "cost_price")),
                 ("$unit", NormUnit(Str(r, "unit"))), ("$art", Str(r, "article")), ("$cp", Int(r, "change_price")), ("$img", Str(r, "img")),
-                ("$num", Int(r, "number")), ("$arh", Int(r, "arh")), ("$sale", Int(r, "sale", 1)));
+                ("$num", Int(r, "number")), ("$arh", Int(r, "arh")), ("$sale", Int(r, "sale", 1)),
+                ("$un", Str(r, "unit_name")), ("$fr", r["frac"] == null ? null : Int(r, "frac")));
         }
 
         // Штрихкод: толық болса бәрін ауыстырамыз, әйтпесе тек өзгерген тауарлардікін
