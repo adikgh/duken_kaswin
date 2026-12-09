@@ -28,7 +28,7 @@ public partial class PinWindow : Window
         InitializeComponent();
 #if DEBUG
         // Тексеру кезінде терезе пайдаланушының пернетақта фокусын алмасын
-        if (Environment.GetEnvironmentVariable("BERIK_SIZE") != null) { ShowActivated = false; ShowInTaskbar = false; Left = -5000; Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; }
+        if (Environment.GetEnvironmentVariable("BERIK_SIZE") != null) { WindowState = WindowState.Normal; Width = 1366; Height = 768; ShowActivated = false; ShowInTaskbar = false; Left = -5000; Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; }
 #endif
         string[] steps = ["Атыңызды таңдаңыз", "4 таңбалы кодыңызды енгізіңіз", "Сатуды бастаңыз"];
         for (int i = 0; i < steps.Length; i++)
@@ -175,11 +175,12 @@ public partial class PinWindow : Window
     // Кассаны басқа дүкенге (компания кодына) қайта қосу
     async void Switch_Click(object sender, RoutedEventArgs e)
     {
-        await SyncService.Now();
+        // Сервер жауап бермесе (желі, MySQL өшік) ұзақ күтпейміз: 4 секундтан соң бірден ашамыз
+        await Task.WhenAny(SyncService.Now(), Task.Delay(4000));
         if (SyncService.Pending > 0 && !Ask.Confirm(this, "Дүкенді ауыстыру",
                 $"Серверге әлі жіберілмеген {SyncService.Pending} жазба бар. Дүкенді ауыстырсаңыз, олар өшеді.", "Бәрібір ауыстыру", danger: true)) return;
 
-        await SyncService.Pause();
+        await Task.WhenAny(SyncService.Pause(), Task.Delay(3000));
         try
         {
             if (new SetupWindow { Owner = this }.ShowDialog() == true) { Back_Click(this, e); ShowShop(); Err.Text = ""; }
