@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -90,6 +90,8 @@ public partial class MainWindow : Window
         try { list = await Task.Run(() => Store.Products(cat, text, 600)); }
         catch { return; }
         if (no != loadNo) return; // одан кейін жаңа сұрау кетті
+        // Санат ашық тұрса: соңында «+ Тауар қосу» (кез келген кассир, PIN жоқ)
+        if (cat > 0) { list.Add(new Product { Id = -1, Name = "Тауар қосу", CatalogId = cat }); list.Add(new Product { Id = -2, Name = "Еркін баға", CatalogId = cat }); }
         tiles = list;
         ShowTiles();
     }
@@ -157,7 +159,12 @@ public partial class MainWindow : Window
         if (p == null)
         {
             LoadTiles();
-            if (q.Length >= 8 && q.All(char.IsDigit)) { if (Ask.Confirm(this, "Штрихкод табылмады", q + "\nБұл тауарды әмбебап тауар ретінде сатасыз ба?", "Еркін бағамен сату")) Free(q); }
+            if (q.Length >= 8 && q.All(char.IsDigit))
+            {
+                // Тізімде жоқ штрихкод: жаңа тауар етіп қосу (штрихкоды толтырылған) не еркін бағамен сату
+                var pick = Ask.Choose(this, "Штрихкод табылмады: " + q, ["Жаңа тауар ретінде қосу", "Еркін бағамен сату"], "Таңдау");
+                if (pick == 0) AddNew(q); else if (pick == 1) Free(q);
+            }
             else Toast("Тауар табылмады: " + q);
             return;
         }
@@ -189,7 +196,6 @@ public partial class MainWindow : Window
         return true;
     }
 
-    void Free_Click(object sender, RoutedEventArgs e) => Free(null);
 
     // Еркін баға: бағаны өзгерту рұқсаты керек (жоқ болса директор PIN-і), қалдыққа әсер етпейді
     void Free(string? code)
@@ -203,7 +209,21 @@ public partial class MainWindow : Window
         Search.Focus();
     }
 
-    void Tile_Click(object sender, RoutedEventArgs e) { if (((Button)sender).Tag is Product p) _ = AddProduct(p, 1); }
+    void Tile_Click(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is not Product p) return;
+        if (p.IsFree) { Free(null); return; }
+        if (p.IsAdd) { AddNew(null); return; }
+        _ = AddProduct(p, 1);
+    }
+
+    // Жаңа тауар: форма → сервер → жергілікті база → себет
+    void AddNew(string? barcode)
+    {
+        var p = NewProduct.Show(this, catId, barcode);
+        if (p != null) { LoadCats(); LoadTiles(); _ = AddProduct(p, 1); }
+        Search.Focus();
+    }
 
     async Task AddProduct(Product p, double qty, bool fromBarcode = false)
     {

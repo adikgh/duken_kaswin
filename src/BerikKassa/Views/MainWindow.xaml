@@ -20,13 +20,6 @@
     <!-- Іздеу (.hup_search) -->
     <Border Style="{StaticResource WebCard}" Padding="4">
       <DockPanel>
-        <!-- Еркін баға (әмбебап тауар): базада жоқ тауарды бағасымен сату -->
-        <Button x:Name="FreeBtn" DockPanel.Dock="Right" Style="{StaticResource DashBtn}" Margin="6,0,0,0" Click="Free_Click" ToolTip="Тізімде жоқ тауарды бағасымен сату">
-          <StackPanel Orientation="Horizontal">
-            <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
-            <TextBlock Text="Еркін баға" />
-          </StackPanel>
-        </Button>
         <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Іздеу: атауы, бағасы не штрихкоды"
                  KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"  />
       </DockPanel>
@@ -111,6 +104,17 @@
                                   <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="63" LineHeight="21" LineStackingStrategy="BlockLineHeight" />
                                 </DockPanel>
                               </Border>
+                              <!-- «+ Тауар қосу»: санаттың соңғы плиткасы -->
+                              <Border x:Name="add" Visibility="Collapsed" Background="White" CornerRadius="12">
+                                <Grid>
+                                  <Rectangle RadiusX="12" RadiusY="12" Stroke="{StaticResource Green}" StrokeThickness="1.6" StrokeDashArray="5 3" />
+                                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Viewbox x:Name="addIc" Width="22" Height="22" HorizontalAlignment="Center"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" Stroke="{StaticResource GreenInk}" StrokeThickness="2.2" /></Viewbox>
+                                    <TextBlock x:Name="freeIc" Visibility="Collapsed" Text="₸" FontSize="22" FontWeight="Bold" LineHeight="22" LineStackingStrategy="BlockLineHeight" Foreground="{StaticResource GreenInk}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource GreenInk}" Margin="0,6,0,0" HorizontalAlignment="Center" />
+                                  </StackPanel>
+                                </Grid>
+                              </Border>
                               <!-- Себеттегі саны -->
                               <Border x:Name="badge" Visibility="Collapsed" Background="{StaticResource Green}" CornerRadius="12" MinWidth="24" Height="24" Padding="6,0"
                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-7,-5,0" BorderBrush="White" BorderThickness="2">
@@ -123,6 +127,14 @@
                                 <Setter TargetName="b" Property="Background" Value="{Binding TileHoverBg}" />
                                 <Setter TargetName="b" Property="BorderBrush" Value="{Binding TileHoverLine}" />
                               </MultiTrigger>
+                              <DataTrigger Binding="{Binding IsAdd}" Value="True">
+                                <Setter TargetName="add" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="b" Property="Visibility" Value="Hidden" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsFree}" Value="True">
+                                <Setter TargetName="addIc" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="freeIc" Property="Visibility" Value="Visible" />
+                              </DataTrigger>
                               <DataTrigger Binding="{Binding HasCart}" Value="True">
                                 <Setter TargetName="badge" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="b" Property="Background" Value="#F2FBF7" />

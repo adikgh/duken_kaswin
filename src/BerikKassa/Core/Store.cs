@@ -50,6 +50,12 @@ public static class Store
             Map, ("$cat", catalogId), ("$q", "%" + q?.Trim() + "%"), ("$a", q?.Trim()));
     }
 
+    public static Product? ProductById(long id)
+    {
+        using var c = Db.Open();
+        return Db.Query(c, $"SELECT {ProductCols} FROM product p LEFT JOIN stock s ON s.product_id = p.id WHERE p.id = $id", Map, ("$id", id)).FirstOrDefault();
+    }
+
     // Штрихкод: алдымен дәл сәйкестік, кейін таразы жапсырмасы (EAN-13: префикс + PLU + салмақ граммен не сома теңгемен + бақылау саны).
     // Ереже серверден келеді (setting weight_barcode); веб-кассадағы bc::parse_weight-пен бірдей
     public static (Product? p, double qty) ByBarcode(string code)

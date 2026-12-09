@@ -94,15 +94,7 @@ public static class SyncService
         foreach (var r in Arr(j, "products"))
         {
             ids.Add(Int(r, "id"));
-            Db.Exec(c, """
-                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac, plu)
-                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr, $plu)
-                """,
-                ("$id", Int(r, "id")), ("$cat", Int(r, "catalog_id")), ("$n", Str(r, "name_kz") ?? Str(r, "name_ru") ?? ""),
-                ("$nru", Str(r, "name_ru")), ("$price", Int(r, "price")), ("$cost", Dbl(r, "cost_price")),
-                ("$unit", NormUnit(Str(r, "unit"))), ("$art", Str(r, "article")), ("$cp", Int(r, "change_price")), ("$img", Str(r, "img")),
-                ("$num", Int(r, "number")), ("$arh", Int(r, "arh")), ("$sale", Int(r, "sale", 1)),
-                ("$un", Str(r, "unit_name")), ("$fr", r["frac"] == null ? null : Int(r, "frac")), ("$plu", r["plu"] == null ? null : Int(r, "plu")));
+            SaveProduct(c, r);
         }
 
         // Штрихкод: толық болса бәрін ауыстырамыз, әйтпесе тек өзгерген тауарлардікін
@@ -128,6 +120,20 @@ public static class SyncService
         SetIn(c, "catalog_since", Str(j, "time"));
         if (since == "") { SetIn(c, "catalog_full_day", day); catalogFresh = true; }
         tx.Commit();
+    }
+
+    // Бір тауарды жергілікті базаға жазу (catalog.php не product_add.php пішімі)
+    public static void SaveProduct(Microsoft.Data.Sqlite.SqliteConnection c, JsonNode r)
+    {
+        Db.Exec(c, """
+                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac, plu)
+                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr, $plu)
+                """,
+                ("$id", Int(r, "id")), ("$cat", Int(r, "catalog_id")), ("$n", Str(r, "name_kz") ?? Str(r, "name_ru") ?? ""),
+                ("$nru", Str(r, "name_ru")), ("$price", Int(r, "price")), ("$cost", Dbl(r, "cost_price")),
+                ("$unit", NormUnit(Str(r, "unit"))), ("$art", Str(r, "article")), ("$cp", Int(r, "change_price")), ("$img", Str(r, "img")),
+                ("$num", Int(r, "number")), ("$arh", Int(r, "arh")), ("$sale", Int(r, "sale", 1)),
+                ("$un", Str(r, "unit_name")), ("$fr", r["frac"] == null ? null : Int(r, "frac")), ("$plu", r["plu"] == null ? null : Int(r, "plu")));
     }
 
     // Сервер бірлікті "кг", "kg", "Кг" деп жібере береді: салмақты тауарды бір түрге келтіреміз
