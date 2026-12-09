@@ -509,7 +509,18 @@ public partial class MainWindow : Window
             pop.Left = br.X - pop.ActualWidth + 12; pop.Top = br.Y - 4;
         };
         // Бас бөлім (веб .menu_ci): сұр дөңгелек аватар + аты + дүкен
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 8, 10, 10) };
+        var head = new DockPanel { Margin = new Thickness(10, 8, 6, 10), LastChildFill = true };
+        // Кассирді ауыстыру — бас жақта, аттың жанында (жасыл шағын батырма)
+        var swRow = new StackPanel { Orientation = Orientation.Horizontal };
+        swRow.Children.Add(new Viewbox { Width = 15, Height = 15, Margin = new Thickness(0, 0, 7, 0), Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcSwap"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("GreenInk") } });
+        swRow.Children.Add(new TextBlock { Text = Lng.T("Ауыстыру"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("GreenInk"), VerticalAlignment = VerticalAlignment.Center });
+        var sw = new Button { Content = new Border { Background = (Brush)FindResource("GreenBg"), CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(12, 0, 14, 0), Child = swRow },
+            Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), ToolTip = Lng.T("Кассирді ауыстыру"),
+            Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) } };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(sw, "SwitchCashier");
+        sw.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(() => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } locking = true; Close(); App.Lock(); }); };
+        DockPanel.SetDock(sw, Dock.Right);
+        head.Children.Add(sw);
         head.Children.Add(new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = (Brush)FindResource("SearchBg"), Margin = new Thickness(0, 0, 12, 0),
             Child = new Viewbox { Width = 20, Height = 20, Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcUser"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("Muted") } } });
         var nm = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -532,7 +543,8 @@ public partial class MainWindow : Window
         Item("IcDebt", Lng.T("Қарыздар"), () => Debts_Click(null!, null!));
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
         Item("IcSync", Lng.T("Синхрондау қазір"), async () => { Toast(Lng.T("Синхрондалуда…")); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
-        Item("IcBox", Lng.T("Ақша жәшігін ашу"), () => { var pr = Receipt.Printer; if (pr == "") Toast(Lng.T("Принтер таңдалмаған")); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
+        // «Ақша жәшігін ашу» әзірге жасырылған
+        if (false) Item("IcBox", Lng.T("Ақша жәшігін ашу"), () => { var pr = Receipt.Printer; if (pr == "") Toast(Lng.T("Принтер таңдалмаған")); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
         Item("IcPrint", Lng.T("Жапсырма басу"), () => { new LabelWindow { Owner = this }.ShowDialog(); Search.Focus(); });
         Item("IcGlobe", "Тіл / Язык: " + Lng.Langs.First(x => x.Key == Lng.Lang).Name, () =>
         {
@@ -544,7 +556,6 @@ public partial class MainWindow : Window
         Item("IcGear", Lng.T("Баптаулар"), () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
         Item("IcLogout", Lng.T("Бағдарламаны жабу"), () => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Application.Current.Shutdown(); }, red: true);
-        Item("IcLogout", Lng.T("Кассирді ауыстыру"), () => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } locking = true; Close(); App.Lock(); }, red: true);
         pop.Show();
     }
 
