@@ -1,7 +1,7 @@
 <Window x:Class="BerikKassa.Views.OrdersWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Тапсырыстар" Style="{StaticResource Dlg}" WindowStartupLocation="CenterOwner">
+        Title="Сатылымдар" Style="{StaticResource Dlg}" WindowStartupLocation="CenterOwner">
   <!-- Сол жақ: тізім (іздеу). Оң жақ: чек, басу, бас тарту/қайтару. Қарыздар режимінде: клиенттер және өтеу. -->
   <Grid Width="1040" Height="620">
     <Grid.ColumnDefinitions><ColumnDefinition Width="380" /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
@@ -16,7 +16,7 @@
 
     <Border Grid.Column="2" Background="{StaticResource Bg}" CornerRadius="14" Padding="22,18">
       <Grid>
-        <TextBlock x:Name="Empty" Text="Сол жақтан тапсырысты таңдаңыз" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock x:Name="Empty" Text="Сол жақтан чекті таңдаңыз" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         <DockPanel x:Name="Detail" Visibility="Collapsed">
           <!-- Тақырып -->
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">

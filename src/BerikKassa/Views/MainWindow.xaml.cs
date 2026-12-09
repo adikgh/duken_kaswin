@@ -354,7 +354,8 @@ public partial class MainWindow : Window
 
     void SalesList(bool debts)
     {
-        new OrdersWindow(who, debts) { Owner = this }.ShowDialog();
+        if (debts) new OrdersWindow(who, debts) { Owner = this }.ShowDialog();
+        else new SalesWindow(this, who).ShowDialog();
         LoadTiles(); OnSync(); Search.Focus();
     }
 

@@ -30,7 +30,7 @@ public partial class PinWindow : Window
         // Тексеру кезінде терезе пайдаланушының пернетақта фокусын алмасын
         if (Environment.GetEnvironmentVariable("BERIK_SIZE") != null) { ShowActivated = false; ShowInTaskbar = false; Left = -5000; Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; }
 #endif
-        string[] steps = ["Атыңызды таңдаңыз", "4 таңбалы кодыңызды енгізіңіз", "Тапсырыс қабылдай бастаңыз"];
+        string[] steps = ["Атыңызды таңдаңыз", "4 таңбалы кодыңызды енгізіңіз", "Сатуды бастаңыз"];
         for (int i = 0; i < steps.Length; i++)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, i == 0 ? 0 : 16, 0, 0) };

@@ -25,7 +25,7 @@ public partial class OrdersWindow : Window
         this.who = who; this.debts = debts;
         NumInput.Only(PayAmount, "int");
         DebtPadHost.Content = Numpad.For(PayAmount, 52);
-        Title = debts ? "Қарыздар" : "Тапсырыстар";
+        Title = debts ? "Қарыздар" : "Сатылымдар";
         Q.Tag = debts ? "Клиент аты не телефоны" : "Чек нөмірі не телефон";
         if (debts) Empty.Text = "Сол жақтан клиентті таңдаңыз";
         Loaded += async (_, _) =>

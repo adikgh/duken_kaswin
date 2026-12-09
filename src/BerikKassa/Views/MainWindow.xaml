@@ -59,7 +59,7 @@
           <Button Style="{StaticResource TopBtn}" Click="Orders_Click" Margin="6,0,0,0">
             <StackPanel Orientation="Horizontal">
               <Viewbox Width="20" Height="20" Margin="0,0,10,0"><Path Data="{StaticResource IcOrders}" Style="{StaticResource Ic}" StrokeThickness="1.5" /></Viewbox>
-              <TextBlock Text="Тапсырыстар" />
+              <TextBlock Text="Сатылымдар" />
             </StackPanel>
           </Button>
         </StackPanel>
