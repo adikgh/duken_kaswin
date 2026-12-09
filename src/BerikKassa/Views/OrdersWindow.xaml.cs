@@ -170,8 +170,8 @@ public partial class OrdersWindow : Window
         foreach (var l in o.Lines)
         {
             i++;
-            var g = new Grid { Margin = new Thickness(8, 6, 8, 6) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+            var g = new Grid { Margin = new Thickness(8, 4, 8, 4), MinHeight = 56, Background = Brushes.Transparent };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             if (l.Left > 0 && !o.FullyReturned)
@@ -179,6 +179,9 @@ public partial class OrdersWindow : Window
                 var cb = new CheckBox { Tag = l, VerticalAlignment = VerticalAlignment.Center };
                 cb.Checked += (_, _) => RetState(); cb.Unchecked += (_, _) => RetState();
                 g.Children.Add(cb);
+                // Жолдың кез келген жерін басса белгіленеді (сенсор)
+                g.Cursor = System.Windows.Input.Cursors.Hand;
+                g.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject d && IsIn(d, cb)) return; cb.IsChecked = cb.IsChecked != true; };
             }
             var name = new StackPanel();
             name.Children.Add(new TextBlock { Text = $"{i}. {l.Name}", FontSize = 16, TextWrapping = TextWrapping.Wrap, Opacity = l.Left <= 0 ? .5 : 1 });
@@ -210,6 +213,13 @@ public partial class OrdersWindow : Window
         PrintBtn.IsEnabled = !o.Remote;
         RetBtn.IsEnabled = !o.FullyReturned;
         RetState();
+    }
+
+    static bool IsIn(DependencyObject d, DependencyObject parent)
+    {
+        for (var x = d; x != null; x = x is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x))
+            if (x == parent) return true;
+        return false;
     }
 
     List<(OrderLine line, double qty)> Picked()

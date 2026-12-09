@@ -719,7 +719,7 @@
     </Style.Triggers>
   </Style>
 
-  <!-- Чекбокс: 22px дөңгеленген шаршы, белгіленсе жасыл + ақ құсбелгі -->
+  <!-- Чекбокс (сенсорға): 30px дөңгеленген шаршы, белгіленсе жасыл + ақ құсбелгі -->
   <Style TargetType="CheckBox">
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="FontSize" Value="15" />
@@ -730,11 +730,11 @@
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Border x:Name="box" Width="22" Height="22" CornerRadius="6" Background="White" BorderBrush="#C9CEC8" BorderThickness="1.5" VerticalAlignment="Center">
-              <Path x:Name="mark" Data="M5,11.5 L9.5,16 L17,7" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                    Width="22" Height="22" Margin="-1.5" Visibility="Collapsed" />
+            <Border x:Name="box" Width="30" Height="30" CornerRadius="8" Background="White" BorderBrush="#C9CEC8" BorderThickness="2" VerticalAlignment="Center">
+              <Path x:Name="mark" Data="M5,11.5 L9.5,16 L17,7" Stroke="White" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    Width="22" Height="22" Stretch="Uniform" Margin="2" StrokeThickness="2.8" Visibility="Collapsed" />
             </Border>
-            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+            <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
           <ControlTemplate.Triggers>
             <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True" /><Condition Property="c:Hover.On" Value="True" /></MultiTrigger.Conditions><Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Green}" /></MultiTrigger>

@@ -88,6 +88,9 @@ public class SettingsWindow : Window
         Options(o, $"Клиент экраны (экран саны: {System.Windows.Forms.Screen.AllScreens.Length})", "customer_screen", ["0", "1"], null, ["Жоқ", "Екінші экранда"]);
         Options(o, "Толық экран (сенсорлы моноблок)", "fullscreen", ["1", "0"], null, ["Иә", "Жоқ"]);
         Options(o, "Қалдық жетпесе ескерту", "stock_warn", ["1", "0"], null, ["Иә", "Жоқ"]);
+
+        var ab = Section("Бағдарлама туралы", "IcBox");
+        ab.Children.Add(new TextBlock { Text = "Berik Duken " + Sync.Api.Ver, FontSize = 15, Margin = new Thickness(0, 8, 0, 0) });
     }
 
     void Save() { foreach (var (k, get) in saves) Db.Set(k, get()); }

@@ -154,12 +154,6 @@
         <UniformGrid x:Name="Pad" Columns="3" Margin="-7,0,-7,0" />
       </StackPanel>
 
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26">
-        <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource Muted}">
-          <Run Text="#gprog-та " /><Run Text="❤" Foreground="{StaticResource Red}" /><Run Text=" жасалған" />
-        </TextBlock>
-        <TextBlock x:Name="Ver" HorizontalAlignment="Center" Foreground="#A9AFA8" FontSize="11" Margin="0,3,0,0" />
-      </StackPanel>
     </Grid>
   </Grid>
 </Window>
