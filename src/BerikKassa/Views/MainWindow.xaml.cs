@@ -39,6 +39,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(() => { dirty = false; Totals(); MarkTiles(); }, System.Windows.Threading.DispatcherPriority.Render);
         };
         SyncService.Changed += OnSync;
+        UpdateStrip();
         // Терезе кез келген жолмен жабылса (Alt+F4, жаңарту), себеттегі тауар «Қалдырылған»-ға сақталады
         Closing += (_, _) => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } };
         Closed += (_, _) => { SyncService.Changed -= OnSync; customer?.Close(); if (!locking) Application.Current.Shutdown(); };
@@ -52,6 +53,60 @@ public partial class MainWindow : Window
             if (open == "settings") Dispatcher.BeginInvoke(() => new SettingsWindow { Owner = this }.ShowDialog());
 #endif
         };
+    }
+
+    // ---------- Жаңарту: төменгі ортадағы жолақ, бос кезде өзі орнату ----------
+    DateTime lastInput = DateTime.Now;
+    void UpdateStrip()
+    {
+        var bar = new ProgressBar { Width = 180, Height = 6, Margin = new Thickness(12, 0, 0, 0), Maximum = 1, Foreground = (Brush)FindResource("Green"), Background = (Brush)FindResource("SearchBg"), BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
+        var txt = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        var now = new Button { Style = (Style)FindResource("DashBtn"), Height = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(12, 0, 0, 0), Content = "Қазір жаңарту" };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(now, "UpdNow");
+        now.Click += (_, _) => { if (cart.Count == 0 || Ask.Confirm(this, "Жаңарту", "Себеттегі тауарлар «Қалдырылған» тізіміне сақталады. Касса жабылып, жаңа нұсқа ашылады.", "Жаңарту")) ApplyUpdate(); };
+        var strip = new Border
+        {
+            Background = Brushes.White, BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 8, 10, 8),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 2), Visibility = Visibility.Collapsed,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .12, Color = Colors.Black },
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { txt, bar, now } },
+        };
+        Grid.SetRowSpan(strip, 3); Grid.SetColumnSpan(strip, 3); Panel.SetZIndex(strip, 50);
+        ((Grid)Content).Children.Add(strip);
+        void Show()
+        {
+            var s = Updater.State;
+            strip.Visibility = s is Updater.St.Downloading or Updater.St.Ready or Updater.St.Failed || Updater.Error != null && s == Updater.St.Idle ? Visibility.Visible : Visibility.Collapsed;
+            bar.Visibility = s == Updater.St.Downloading ? Visibility.Visible : Visibility.Collapsed;
+            now.Visibility = s == Updater.St.Ready ? Visibility.Visible : Visibility.Collapsed;
+            bar.Value = Updater.Progress;
+            txt.Foreground = (Brush)FindResource(s == Updater.St.Failed || s == Updater.St.Idle ? "Red" : "Ink");
+            txt.Text = s switch
+            {
+                Updater.St.Downloading => $"Жаңа нұсқа {Updater.Ver} жүктелуде · {Updater.Progress:P0}",
+                Updater.St.Ready => $"Жаңа нұсқа {Updater.Ver} дайын · касса бос тұрғанда өзі жаңарады",
+                _ => Updater.Error ?? "",
+            };
+        }
+        Updater.Changed += Show; Closed += (_, _) => Updater.Changed -= Show;
+        Show();
+        // Бос кезде өзі орнату: себет бос, ашық терезе жоқ, Сатылымдар беті ашық емес, 2 минут ешкім баспаған
+        PreviewMouseDown += (_, _) => lastInput = DateTime.Now;
+        PreviewKeyDown += (_, _) => lastInput = DateTime.Now;
+        PreviewTouchDown += (_, _) => lastInput = DateTime.Now;
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        t.Tick += (_, _) =>
+        {
+            if (Updater.State == Updater.St.Ready && cart.Count == 0 && !salesOpen && OwnedWindows.Count == 0 
+                && (DateTime.Now - lastInput).TotalSeconds > 120) ApplyUpdate();
+        };
+        t.Start(); Closed += (_, _) => t.Stop();
+    }
+
+    void ApplyUpdate()
+    {
+        if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); }
+        Updater.Apply();
     }
 
     // ---------- Тауарлар ----------

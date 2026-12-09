@@ -43,6 +43,8 @@ public partial class App : Application
 
         Db.Init();
 #if DEBUG
+        // Тексеру: осы нұсқа «бұзық» болып, бірден жабылады (жаңартудың кері қайтуын сынау)
+        if (Environment.GetEnvironmentVariable("BERIK_CRASH_VER") == Api.Ver) { Environment.Exit(3); return; }
         DebugShots.Start();
 #endif
         if (Db.Get("token").Length != 64)
@@ -50,6 +52,13 @@ public partial class App : Application
             if (new SetupWindow().ShowDialog() != true) { Shutdown(); return; }
         }
         SyncService.Start();
+        // Жүктеліп қойған жаңа нұсқа болса — кассир кірмей тұрып орнатамыз
+        if (Updater.PendingAtStart()) return;
+        Updater.Start();
+        // Жаңа нұсқа сәтті ашылды: орнатушы скрипт осы белгіні күтеді (болмаса ескі нұсқаны қайтарады)
+        var ok = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        ok.Tick += (_, _) => { ok.Stop(); Updater.MarkHealthy(); };
+        ok.Start();
         Lock();
     }
 
