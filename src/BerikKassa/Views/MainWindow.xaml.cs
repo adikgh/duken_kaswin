@@ -287,10 +287,7 @@ public partial class MainWindow : Window
     void Discount_Click(object? s, RoutedEventArgs? e)
     {
         if (cart.Count == 0) return;
-        var v = Ask.Text(this, "Жеңілдік", "Сома (₸) не пайыз (мысалы 10%)", cart.Discount > 0 ? cart.Discount.ToString() : "", "disc");
-        if (v == null) { Search.Focus(); return; }
-        v = v.Trim();
-        cart.Discount = v.EndsWith("%") ? (long)Math.Round(cart.Subtotal * Math.Min(100, Money.Parse(v)) / 100.0) : Money.Parse(v);
+        if (Ask.Discount(this, cart.Subtotal, cart.Discount) is long d) cart.Discount = d;
         Search.Focus();
     }
 

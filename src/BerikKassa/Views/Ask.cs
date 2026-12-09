@@ -194,6 +194,68 @@ public static class Ask
         return (n == "" ? "Әмбебап тауар" : n, (long)Math.Round(pv));
     }
 
+    // Жеңілдік: бір жол дайын батырма [Жоқ] [5%] [10%] [15%] [20%] [Басқа]. Дайынын басса — бірден қолданылады.
+    // «Басқа»: % не ₸ және сан пернетақтасы. Нәтиже — жеңілдік сомасы (₸), null — бас тартты
+    public static long? Discount(Window owner, long subtotal, long current)
+    {
+        Window w = null!;
+        long? result = null;
+        var body = new StackPanel();
+        var info = new TextBlock { FontSize = 15, Margin = new Thickness(0, 0, 0, 14) };
+        void Info(long d)
+        {
+            info.Inlines.Clear();
+            info.Inlines.Add(new System.Windows.Documents.Run("Сома " + Money.Fmt(subtotal)) { Foreground = R<Brush>("Muted") });
+            if (d > 0) info.Inlines.Add(new System.Windows.Documents.Run("  −" + Money.Fmt(d)) { Foreground = R<Brush>("Red") });
+            info.Inlines.Add(new System.Windows.Documents.Run("  →  " + Money.Fmt(subtotal - d)) { FontWeight = FontWeights.Bold });
+        }
+        Info(current);
+        body.Children.Add(info);
+
+        long Pct(int p) => (long)Math.Round(subtotal * p / 100.0);
+        var chips = new System.Windows.Controls.Primitives.UniformGrid { Columns = 6, Margin = new Thickness(0, 0, -8, 0) };
+        var other = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var (t, p) in new[] { ("Жоқ", 0), ("5%", 5), ("10%", 10), ("15%", 15), ("20%", 20), ("Басқа", -1) })
+        {
+            var rb = new RadioButton { Style = R<Style>("Seg"), Padding = new Thickness(2, 0, 2, 0), GroupName = "disc", Content = t,
+                IsChecked = p >= 0 ? current == Pct(p) && (p > 0 || current == 0) : false };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(rb, "Disc" + (p < 0 ? "Other" : p.ToString()));
+            var pv = p;
+            // Бір басу — бірден қолданылады (Checked: жаңа таңдау, Click: бұрын таңдалғанын қайта басу)
+            void Pick()
+            {
+                if (pv < 0) { other.Visibility = Visibility.Visible; return; }
+                if (result != null) return;
+                result = Pct(pv); w.DialogResult = true;
+            }
+            rb.Checked += (_, _) => Pick();
+            rb.Click += (_, _) => Pick();
+            chips.Children.Add(rb);
+        }
+        body.Children.Add(chips);
+
+        // Басқа: % / ₸
+        var kind = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -8, 0) };
+        var rp = new RadioButton { Style = R<Style>("Seg"), GroupName = "dk", Content = "%", IsChecked = true };
+        var rm = new RadioButton { Style = R<Style>("Seg"), GroupName = "dk", Content = "₸" };
+        kind.Children.Add(rp); kind.Children.Add(rm);
+        var box = new TextBox { Style = R<Style>("FormField"), FontSize = 22 };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(box, "DiscBox");
+        NumInput.Only(box, "int");
+        long Calc() { var v = Money.Parse(box.Text); return rp.IsChecked == true ? Pct((int)Math.Min(100, v)) : Math.Min(v, subtotal); }
+        box.TextChanged += (_, _) => Info(Calc());
+        rp.Checked += (_, _) => Info(Calc()); rm.Checked += (_, _) => Info(Calc());
+        other.Children.Add(kind);
+        other.Children.Add(box);
+        other.Children.Add(Numpad.For(box));
+        other.Children.Add(Ok("Қолдану", () => { result = Calc(); w.DialogResult = true; }));
+        body.Children.Add(other);
+
+        w = Shell(owner, "Жеңілдік", body, 480);
+        other.IsVisibleChanged += (_, _) => { if (other.IsVisible) box.Focus(); };
+        return w.ShowDialog() == true ? result : null;
+    }
+
     // Төменгі бұрышта 3 секундтық хабар
     public static void Toast(Window owner, string text)
     {
