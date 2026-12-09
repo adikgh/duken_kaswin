@@ -43,14 +43,25 @@ public static class RawPrinter
     public static void OpenDrawer(string printer) => Send(printer, [0x1B, 0x70, 0x00, 0x19, 0xFA]);
 }
 
-// ESC/POS чек құрастырушы. Кириллица CP866 кодымен; қазақ әріптері CP866-да жоқ, ұқсас орыс әріпіне ауыстырылады.
+// ESC/POS чек құрастырушы. Екі тәсіл (Баптаулар → «Чек басу тәсілі», receipt_mode):
+//  img  — әр жол суретке (растр, GS v 0) айналады: кез келген принтерде қазақ әріптері дұрыс шығады (әдепкі);
+//  text — CP866 мәтін: жылдам, бірақ қазақ әріптері ұқсас орыс әріпіне ауысады.
+// Қытай режиміндегі принтер (кириллица иероглиф болып шығады) үшін FS . жіберіледі.
 public class EscPos
 {
     readonly List<byte> b = [];
     public int Cols { get; }
+    readonly bool img;
+    readonly System.Text.StringBuilder line = new();
+    bool center, bold, big;
     static readonly Encoding enc = Encoding.GetEncoding(866);
 
-    public EscPos(int cols) { Cols = cols; b.AddRange([0x1B, 0x40, 0x1B, 0x74, 17]); } // init, code page 17 = CP866
+    public EscPos(int cols, string? mode = null)
+    {
+        Cols = cols;
+        img = (mode ?? Data.Db.Get("receipt_mode", "img")) != "text";
+        b.AddRange([0x1B, 0x40, 0x1C, 0x2E, 0x1B, 0x74, 17]); // init, қытай режимін өшіру, code page 17 = CP866
+    }
 
     static string Kz(string s) => new(s.Select(ch => ch switch
     {
@@ -59,21 +70,77 @@ public class EscPos
         'І' => 'I', 'і' => 'i', '₸' => 'т', _ => ch,
     }).ToArray());
 
-    public EscPos Text(string s) { b.AddRange(enc.GetBytes(Kz(s))); return this; }
+    public EscPos Text(string s)
+    {
+        foreach (var ch in s)
+        {
+            if (ch == '\n') Flush(true);
+            else line.Append(ch);
+        }
+        return this;
+    }
     public EscPos Line(string s = "") => Text(s + "\n");
-    public EscPos Center(bool on = true) { b.AddRange([0x1B, 0x61, (byte)(on ? 1 : 0)]); return this; }
-    public EscPos Bold(bool on = true) { b.AddRange([0x1B, 0x45, (byte)(on ? 1 : 0)]); return this; }
-    public EscPos Big(bool on = true) { b.AddRange([0x1D, 0x21, (byte)(on ? 0x11 : 0x00)]); return this; }
+    public EscPos Center(bool on = true) { Flush(false); center = on; b.AddRange([0x1B, 0x61, (byte)(on ? 1 : 0)]); return this; }
+    public EscPos Bold(bool on = true) { Flush(false); bold = on; b.AddRange([0x1B, 0x45, (byte)(on ? 1 : 0)]); return this; }
+    public EscPos Big(bool on = true) { Flush(false); big = on; b.AddRange([0x1D, 0x21, (byte)(on ? 0x11 : 0x00)]); return this; }
+
+    // Жинақталған жолды жіберу. nl=false: жол аяқталмаған (стиль ауысты) — мәтін режимінде сол жолда жалғасады
+    void Flush(bool nl)
+    {
+        if (!img) { if (line.Length > 0) b.AddRange(enc.GetBytes(Kz(line.ToString()))); if (nl) b.Add(0x0A); line.Clear(); return; }
+        if (line.Length == 0 && !nl) return;
+        Raster(line.ToString());
+        line.Clear();
+    }
+
+    // Бір жолды растрға салу: әр таңба өз ұяшығында (бағандар мәтін режиміндегідей тураланады)
+    void Raster(string text)
+    {
+        int width = Cols >= 48 ? 576 : 384;          // 80 мм / 58 мм, 203 dpi
+        int cw = width / Cols, chh = 24;             // A шрифті: 12×24
+        if (big) { cw *= 2; chh *= 2; }
+        int h = chh + 4;
+        using var bmp = new System.Drawing.Bitmap(width, h);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            g.Clear(System.Drawing.Color.White);
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
+            using var f = new System.Drawing.Font("Consolas", chh * 0.8f, bold ? System.Drawing.FontStyle.Bold : System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel);
+            using var sf = new System.Drawing.StringFormat(System.Drawing.StringFormat.GenericTypographic) { Alignment = System.Drawing.StringAlignment.Center };
+            int n = Math.Min(text.Length, width / cw);
+            int x0 = center ? (width - n * cw) / 2 : 0;
+            for (int i = 0; i < n; i++)
+                if (text[i] != ' ') g.DrawString(text[i].ToString(), f, System.Drawing.Brushes.Black, new System.Drawing.RectangleF(x0 + i * cw - cw, 2, cw * 3, chh + 2), sf);
+        }
+        int wb = width / 8;
+        var data = new byte[wb * h];
+        var bd = bmp.LockBits(new System.Drawing.Rectangle(0, 0, width, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        var px = new byte[bd.Stride * h];
+        System.Runtime.InteropServices.Marshal.Copy(bd.Scan0, px, 0, px.Length);
+        bmp.UnlockBits(bd);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int o = y * bd.Stride + x * 4;
+                if (px[o] + px[o + 1] + px[o + 2] < 384) data[y * wb + x / 8] |= (byte)(0x80 >> (x % 8));
+            }
+        b.AddRange([0x1B, 0x61, 0, 0x1D, 0x76, 0x30, 0, (byte)(wb & 0xFF), (byte)(wb >> 8), (byte)(h & 0xFF), (byte)(h >> 8)]);
+        b.AddRange(data);
+        b.AddRange([0x1B, 0x61, (byte)(center ? 1 : 0)]);
+    }
+
     public EscPos Sep() => Line(new string('-', Cols));
     public EscPos Pair(string left, string right)
     {
+        int cols = big ? Cols / 2 : Cols;
         right = " " + right;
-        if (left.Length + right.Length > Cols) { Line(left); return Line(right.PadLeft(Cols)); }
-        return Line(left + right.PadLeft(Cols - left.Length));
+        if (left.Length + right.Length > cols) { Line(left); return Line(right.PadLeft(cols)); }
+        return Line(left + right.PadLeft(cols - left.Length));
     }
     // Code128 штрихкоды (GS k 73), жұп сан цифрлар — C жиынымен (ықшам). Астында адам оқитын сан (HRI)
     public EscPos Code128(string digits, int height = 70)
     {
+        Flush(false);
         byte[] data;
         if (digits.Length % 2 == 0 && digits.All(char.IsDigit))
         {
@@ -86,7 +153,7 @@ public class EscPos
         b.AddRange(data); b.Add(0x0A);
         return this;
     }
-    public EscPos Cut() { b.AddRange([0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0x00]); return this; }
+    public EscPos Cut() { Flush(false); b.AddRange([0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0x00]); return this; }
     public EscPos Drawer() { b.AddRange([0x1B, 0x70, 0x00, 0x19, 0xFA]); return this; }
-    public byte[] Bytes() => b.ToArray();
+    public byte[] Bytes() { Flush(false); return b.ToArray(); }
 }

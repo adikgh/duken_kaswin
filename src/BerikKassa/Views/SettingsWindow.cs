@@ -46,6 +46,7 @@ public class SettingsWindow : Window
         var p = Section("Чек принтері", "IcPrint");
         Options(p, "Принтер", "printer", [""], RawPrinter.List(), ["Жоқ"]);
         Options(p, "Қағаз ені", "paper", ["80", "58"], null, ["80 мм", "58 мм"]);
+        Options(p, "Чек басу тәсілі: сурет кез келген принтерде қазақ әріптерін дұрыс шығарады", "receipt_mode", ["img", "text"], null, ["Сурет (ұсынылады)", "Мәтін (CP866)"]);
         Action(p, "Тексеру чегі", () =>
         {
             Save();
