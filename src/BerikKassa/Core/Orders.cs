@@ -1,4 +1,4 @@
-using BerikKassa.Data;
+﻿using BerikKassa.Data;
 using Microsoft.Data.Sqlite;
 using System.Text.Json.Nodes;
 using BerikKassa.Sync;
@@ -349,8 +349,8 @@ public static class Orders
     // Офлайн: тек осы кассаның сатулары
     // Қарызы бар клиент жоқ болса, мәзірде «Қарыздар» көрсетілмейді (сервердегі соңғы тізім не осы кассаның қарыз сатулары)
     public static bool HasDebts() => DebtOn && (Db.Get("debt_cnt", "0") != "0" || Debtors().Count > 0);
-    // Компанияда «Қарызға» қосулы ма (catalog/staff company.debt; ескі серверде — қосулы)
-    public static bool DebtOn => Db.Get("debt_on", "1") != "0";
+    // Компанияда «Қарызға» қосулы ма (catalog/staff company.debt). Әдепкі — өшірулі (иесінің шешімі, 2026-12-09): тек сервер debt=1 берсе қосылады
+    public static bool DebtOn => Db.Get("debt_on", "0") == "1";
 
     public static List<DebtClient> Debtors()
     {
