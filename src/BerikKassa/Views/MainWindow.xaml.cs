@@ -528,6 +528,15 @@ public partial class MainWindow : Window
         nm.Children.Add(new TextBlock { Text = Db.Get("company_name") + (Db.Get("branch_name") is { Length: > 0 } b ? " · " + b : ""), Foreground = (Brush)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
         head.Children.Add(nm);
         list.Children.Add(head);
+        // Күй: желі, жіберілмеген жазба, соңғы синхрон, нұсқа (бұрынғы бөлек терезенің орнына — осында)
+        var st = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
+        var on = SyncService.Online;
+        st.Children.Add(new TextBlock { Text = "● " + (on ? Lng.T("Онлайн") : Lng.T("Офлайн")), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource(on ? "GreenInk" : "Red") });
+        var muted = (Brush)FindResource("Muted");
+        st.Children.Add(new TextBlock { Text = Lng.F("Серверге жіберілмеген: {0}", SyncService.Pending), FontSize = 12, Foreground = muted, Margin = new Thickness(0, 3, 0, 0) });
+        if (SyncService.LastSync is DateTime ls) st.Children.Add(new TextBlock { Text = Lng.T("Соңғы синхрон ") + ls.ToString("dd.MM HH:mm"), FontSize = 12, Foreground = muted, Margin = new Thickness(0, 2, 0, 0) });
+        st.Children.Add(new TextBlock { Text = Lng.T("Нұсқа ") + Sync.Api.Ver, FontSize = 12, Foreground = muted, Margin = new Thickness(0, 2, 0, 0) });
+        list.Children.Add(st);
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 0, 6, 6) });
         void Item(string icon, string text, Action a, bool red = false)
         {
@@ -553,6 +562,19 @@ public partial class MainWindow : Window
             if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); }
             Lng.Switch(Lng.Langs[i].Key);
         });
+        Item("IcCheck", Lng.T("Жаңартуды тексеру"), async () =>
+        {
+            Toast(Lng.T("Тексерілуде…"));
+            await Updater.Check();
+            Toast(Updater.State switch
+            {
+                Updater.St.Downloading => Lng.F("Жаңа нұсқа {0} жүктелуде", Updater.Ver),
+                Updater.St.Ready => Lng.F("Жаңа нұсқа {0} дайын", Updater.Ver),
+                Updater.St.Failed => Updater.Error ?? Lng.T("Жаңарту жүктелмеді"),
+                _ => Lng.T("Соңғы нұсқа орнатылған"),
+            });
+        });
+        Item("IcExpand", Lng.T("Толық экран") + "  (F11)", ToggleFull);
         Item("IcGear", Lng.T("Баптаулар"), () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
         Item("IcLogout", Lng.T("Бағдарламаны жабу"), () => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Application.Current.Shutdown(); }, red: true);
@@ -573,8 +595,20 @@ public partial class MainWindow : Window
     });
 
     // ---------- Пернелер ----------
+    // Толық экран ⇄ қалыпты терезе (F11 не мәзір), таңдау сақталады
+    void ToggleFull()
+    {
+        var full = WindowStyle != WindowStyle.None;
+        Db.Set("fullscreen", full ? "1" : "0");
+        WindowState = WindowState.Normal;
+        WindowStyle = full ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+        ResizeMode = full ? ResizeMode.NoResize : ResizeMode.CanResize;
+        WindowState = WindowState.Maximized;
+    }
+
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F11) { ToggleFull(); e.Handled = true; return; }
         if (salesOpen) { if (e.Key == Key.Escape) { ShowSales(false); e.Handled = true; } return; }
         if (e.Key == Key.Enter && TryScan()) { e.Handled = true; return; }
         switch (e.Key)
