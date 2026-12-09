@@ -106,7 +106,7 @@
     <!-- Оң жақ: таңдау / PIN -->
     <Grid Grid.Column="1" Background="#F4F5F3">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,26,34,0">
-        <StackPanel x:Name="LangBox" Orientation="Horizontal" Margin="0,0,28,0" />
+        <StackPanel x:Name="LangBox" Orientation="Horizontal" />
         <Button Style="{StaticResource Link}" Content="{l:T 'Шығу'}" FontSize="14" Foreground="{StaticResource Muted}" Click="Exit_Click" />
       </StackPanel>
 

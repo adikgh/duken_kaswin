@@ -6,12 +6,12 @@ using BerikKassa.Data;
 
 namespace BerikKassa.Core;
 
-// Интерфейс тілі (веб-кассадағыдай: kz — негізгі, ru). Кілт — қазақша мәтіннің өзі:
+// Интерфейс тілі (веб-кассадағыдай: kz — негізгі, ru, en, uz, ky). Кілт — қазақша мәтіннің өзі:
 // Lng.T("Сақтау") → орысшада «Сохранить». Аударма Lang/<тіл>.json ішінде (программаға кіріктірілген).
 // Тіл ауысса программа қайта ашылады (L.Switch).
 public static class Lng
 {
-    public static readonly (string Key, string Name)[] Langs = [("kz", "Қазақша"), ("ru", "Русский")];
+    public static readonly (string Key, string Name)[] Langs = [("kz", "Қазақша"), ("ru", "Русский"), ("en", "English"), ("uz", "O‘zbekcha"), ("ky", "Кыргызча")];
 
     static Dictionary<string, string>? words;
     static string? lang;
@@ -24,6 +24,9 @@ public static class Lng
     static string Load()
     {
         var l = Db.Get("ui_lang", "kz");
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("BERIK_LANG") is { Length: > 0 } dl) l = dl; // тексеру: базаға жазбай тіл
+#endif
         if (!Langs.Any(x => x.Key == l)) l = "kz";
         if (l != "kz")
         {

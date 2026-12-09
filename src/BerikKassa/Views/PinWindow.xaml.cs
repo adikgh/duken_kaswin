@@ -30,16 +30,20 @@ public partial class PinWindow : Window
         // Тексеру кезінде терезе пайдаланушының пернетақта фокусын алмасын
         if (Environment.GetEnvironmentVariable("BERIK_SIZE") != null) { WindowState = WindowState.Normal; Width = 1366; Height = 768; ShowActivated = false; ShowInTaskbar = false; Left = -5000; Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; }
 #endif
-        // Тіл: Қазақша · Русский (басса программа сол тілде қайта ашылады)
-        foreach (var (k, name) in Lng.Langs)
+        // Тіл: глобус + ағымдағы тіл, басса 5 тілдің тізімі (таңдаса программа сол тілде қайта ашылады)
+        var lp = new StackPanel { Orientation = Orientation.Horizontal };
+        lp.Children.Add(new Viewbox { Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
+            Child = new Path { Data = (Geometry)FindResource("IcGlobe"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("Muted"), StrokeThickness = 2 } });
+        lp.Children.Add(new TextBlock { Text = Lng.Langs.First(x => x.Key == Lng.Lang).Name, VerticalAlignment = VerticalAlignment.Center });
+        var lb = new Button { Style = (Style)FindResource("Link"), Content = lp, FontSize = 14, Margin = new Thickness(0, 0, 28, 0), Foreground = (Brush)FindResource("Muted") };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(lb, "lang");
+        System.Windows.Automation.AutomationProperties.SetName(lb, "Тіл / Language");
+        lb.Click += (_, _) =>
         {
-            var on = k == Lng.Lang;
-            var lb = new Button { Style = (Style)FindResource("Link"), Content = name, FontSize = 14, Margin = new Thickness(0, 0, 16, 0),
-                FontWeight = on ? FontWeights.Bold : FontWeights.Normal, Foreground = (Brush)FindResource(on ? "GreenInk" : "Muted") };
-            System.Windows.Automation.AutomationProperties.SetAutomationId(lb, "lang=" + k);
-            lb.Click += (_, _) => Lng.Switch(k);
-            LangBox.Children.Add(lb);
-        }
+            var i = Ask.Choose(this, "Тіл / Язык / Language", Lng.Langs.Select(x => x.Name).ToList(), Lng.T("Таңдау"));
+            if (i >= 0) Lng.Switch(Lng.Langs[i].Key);
+        };
+        LangBox.Children.Add(lb);
 
         string[] steps = [Lng.T("Атыңызды таңдаңыз"), Lng.T("4 таңбалы кодыңызды енгізіңіз"), Lng.T("Сатуды бастаңыз")];
         for (int i = 0; i < steps.Length; i++)
