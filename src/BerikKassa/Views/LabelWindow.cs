@@ -10,7 +10,7 @@ using Label = BerikKassa.Hw.Label;
 namespace BerikKassa.Views;
 
 // Жапсырма (этикетка) басу: сол жақта тауар таңдау (іздеу, сканер, санат), оң жақта басылатын тізім, өлшем, алдын ала көрініс.
-// Принтер мен басу тәсілі Баптауларда («Жапсырма принтері»).
+// Принтер мен басу тәсілі осы беттің өзінде («Принтер» батырмасы), бөлек мәзір жоқ.
 public class LabelWindow : Window
 {
     readonly List<LabelItem> chosen = [];
@@ -23,6 +23,9 @@ public class LabelWindow : Window
     long cat;
     string size = Label.SizeKey;
     LabelItem? last;
+    readonly List<RadioButton> sizeRadios = [];
+    IEnumerable<RadioButton> FindRadios() => sizeRadios;
+    readonly TextBlock prText = new() { FontSize = 14 };
 
     static T R<T>(string k) => (T)Application.Current.FindResource(k);
     static UIElement Ic(string key, double sz = 18) => new Viewbox { Width = sz, Height = sz, Child = new System.Windows.Shapes.Path { Data = R<Geometry>(key), Style = R<Style>("Ic"), StrokeThickness = 2.2 } };
@@ -54,13 +57,19 @@ public class LabelWindow : Window
 
         // ----- оң жақ: басылатын тізім, өлшем, көрініс -----
         var right = new StackPanel { Width = 400, Margin = new Thickness(24, 0, 0, 0) };
+        // Принтер: осы беттен таңдалады (веб-кассадағыдай бір мәзір)
+        var pr = new Button { Style = R<Style>("DashBtn"), Height = 40, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12), Content = prText };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(pr, "LabelPrinter");
+        pr.Click += (_, _) => { new SettingsWindow(labels: true) { Owner = this }.ShowDialog(); size = Db.Get("label_size", size); foreach (var rb in FindRadios()) rb.IsChecked = (string)rb.Tag == size; Preview(); };
+        right.Children.Add(pr);
         right.Children.Add(Ask.Label("Басылатын жапсырмалар"));
         right.Children.Add(new ScrollViewer { Content = picked, Height = Math.Max(120, listH - 190), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(0, 0, 6, 0) });
         right.Children.Add(Ask.Label("Жапсырма өлшемі, мм", 10));
         var sizes = new WrapPanel();
         foreach (var z in Label.Sizes)
         {
-            var rb = new RadioButton { Style = R<Style>("Seg"), GroupName = "lbl_size", Height = 44, FontSize = 14, Padding = new Thickness(12, 0, 12, 0), Content = z.W + "×" + z.H, IsChecked = z.Key == size };
+            var rb = new RadioButton { Style = R<Style>("Seg"), GroupName = "lbl_size", Height = 44, FontSize = 14, Padding = new Thickness(12, 0, 12, 0), Content = z.W + "×" + z.H, IsChecked = z.Key == size, Tag = z.Key };
+            sizeRadios.Add(rb);
             System.Windows.Automation.AutomationProperties.SetAutomationId(rb, "size=" + z.Key);
             rb.Checked += (_, _) => { size = z.Key; Db.Set("label_size", size); Preview(); };
             sizes.Children.Add(rb);
@@ -158,14 +167,15 @@ public class LabelWindow : Window
         try { prev.Source = Label.Preview(size, it ?? new LabelItem { Name = "Тауар атауы", Price = 1250, Code = "2000000000015" }); } catch { prev.Source = null; }
         var noCode = chosen.Count(x => string.IsNullOrEmpty(x.Code));
         hint.Foreground = R<Brush>(Label.Printer == "" || noCode > 0 ? "Amber" : "Muted");
-        hint.Text = Label.Printer == "" ? "Жапсырма принтері таңдалмаған: Мәзір → Баптаулар → Жапсырма принтері."
+        prText.Text = "Принтер: " + (Label.Printer == "" ? "таңдалмаған" : Label.Printer) + "  ·  баптау";
+        hint.Text = Label.Printer == "" ? "Жапсырма принтері таңдалмаған: жоғарыдағы «Принтер» батырмасын басыңыз."
             : noCode > 0 ? $"{noCode} тауардың штрихкоды жоқ: сызықсыз басылады. Штрихкодты админ панельде жасауға болады (Тауарлар → Штрихкоды жоқтарға жасау)."
             : "Принтер: " + Label.Printer;
     }
 
     void Print()
     {
-        if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған: Мәзір → Баптаулар"); return; }
+        if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған: «Принтер» батырмасын басыңыз"); return; }
         var list = chosen.Select(x => new LabelItem { ProductId = x.ProductId, Name = x.Name, Price = x.Price, Unit = x.Unit, Code = x.Code, Article = x.Article, Qty = x.Qty }).ToList();
         int n = list.Sum(x => x.Qty);
         go.IsEnabled = false;

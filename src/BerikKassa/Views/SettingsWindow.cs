@@ -18,14 +18,17 @@ public class SettingsWindow : Window
     static double MaxH() => Math.Min(720, SystemParameters.WorkArea.Height / Look.Scale - 200);
     static T R<T>(string k) => (T)Application.Current.FindResource(k);
 
-    public SettingsWindow()
+    // labels: тек жапсырма принтері (Жапсырма басу бетінен ашылады; бас Баптауларда бұл бөлім жоқ)
+    public SettingsWindow(bool labels = false)
     {
-        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = "Баптаулар";
+        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = labels ? "Жапсырма принтері" : "Баптаулар";
         var sv = new ScrollViewer { Content = body, MaxHeight = MaxH(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(0, 0, 6, 0) };
         var save = Ask.Ok("Сақтау", () => { Save(); DialogResult = true; });
         Content = new DockPanel { Width = 620, Children = { save, sv } };
         DockPanel.SetDock(save, Dock.Bottom);
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { DialogResult = false; e.Handled = true; } };
+
+        if (labels) { LabelSection(); return; }
 
         // Экран өлшемі және мәтін өлшемі (шрифт түрі әрқашан Nunito): басқан сәтте бүкіл бағдарламаға қолданылады
         var u = Section("Экран және мәтін өлшемі", "IcGear");
@@ -51,24 +54,6 @@ public class SettingsWindow : Window
             Receipt.Bg(() => RawPrinter.Send(pr, data), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
         });
 
-        // Жапсырма (этикетка) принтері: баға жапсырмасы Мәзір → «Жапсырма басу» арқылы басылады
-        var l = Section("Жапсырма принтері (этикетка)", "IcPrint");
-        Options(l, "Принтер", "label_printer", [""], RawPrinter.List(), ["Жоқ"]);
-        Options(l, "Жапсырма өлшемі, мм", "label_size", Label.Sizes.Select(z => z.Key).ToArray(), null, Label.Sizes.Select(z => z.W + "×" + z.H).ToArray());
-        Options(l, "Басу тәсілі: драйвер кез келген принтерге; TSPL — XPrinter, TSC, Gprinter жапсырма принтеріне тікелей", "label_mode", ["drv", "tspl"], null, ["Windows драйвері", "TSPL (тікелей)"]);
-        Options(l, "TSPL: жапсырмалар аралығы", "label_gap", ["2", "3", "0"], null, ["2 мм", "3 мм", "Үзіксіз лента"]);
-        Options(l, "TSPL: принтер айқындығы", "label_dpi", ["203", "300"], null, ["203 dpi", "300 dpi"]);
-        Options(l, "Дүкен атауы", "label_shop", ["1", "0"], null, ["Иә", "Жоқ"]);
-        Options(l, "Артикул", "label_art", ["0", "1"], null, ["Жоқ", "Иә"]);
-        Options(l, "Күні", "label_date", ["0", "1"], null, ["Жоқ", "Иә"]);
-        Action(l, "Тексеру жапсырмасы", () =>
-        {
-            Save();
-            if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған"); return; }
-            var test = new List<LabelItem> { new() { Name = "Тексеру: әғқңөұүһі", Price = 1250, Code = "2000000000015", Article = "TEST-1" } };
-            Receipt.Bg(() => Label.Print(test), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
-        });
-
         var s = Section("Таразы", "IcScale");
         Options(s, "COM-порт", "scale_port", [""], Scale.Ports(), ["Жоқ"]);
         Options(s, "Жылдамдығы", "scale_baud", ["9600", "4800", "19200", "2400"]);
@@ -91,6 +76,27 @@ public class SettingsWindow : Window
 
         var ab = Section("Бағдарлама туралы", "IcBox");
         ab.Children.Add(new TextBlock { Text = "Berik Duken " + Sync.Api.Ver, FontSize = 15, Margin = new Thickness(0, 8, 0, 0) });
+    }
+
+    // Жапсырма (этикетка) принтері
+    void LabelSection()
+    {
+        var l = Section("Жапсырма принтері (этикетка)", "IcPrint");
+        Options(l, "Принтер", "label_printer", [""], RawPrinter.List(), ["Жоқ"]);
+        Options(l, "Жапсырма өлшемі, мм", "label_size", Label.Sizes.Select(z => z.Key).ToArray(), null, Label.Sizes.Select(z => z.W + "×" + z.H).ToArray());
+        Options(l, "Басу тәсілі: драйвер кез келген принтерге; TSPL — XPrinter, TSC, Gprinter жапсырма принтеріне тікелей", "label_mode", ["drv", "tspl"], null, ["Windows драйвері", "TSPL (тікелей)"]);
+        Options(l, "TSPL: жапсырмалар аралығы", "label_gap", ["2", "3", "0"], null, ["2 мм", "3 мм", "Үзіксіз лента"]);
+        Options(l, "TSPL: принтер айқындығы", "label_dpi", ["203", "300"], null, ["203 dpi", "300 dpi"]);
+        Options(l, "Дүкен атауы", "label_shop", ["1", "0"], null, ["Иә", "Жоқ"]);
+        Options(l, "Артикул", "label_art", ["0", "1"], null, ["Жоқ", "Иә"]);
+        Options(l, "Күні", "label_date", ["0", "1"], null, ["Жоқ", "Иә"]);
+        Action(l, "Тексеру жапсырмасы", () =>
+        {
+            Save();
+            if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған"); return; }
+            var test = new List<LabelItem> { new() { Name = "Тексеру: әғқңөұүһі", Price = 1250, Code = "2000000000015", Article = "TEST-1" } };
+            Receipt.Bg(() => Label.Print(test), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
+        });
     }
 
     void Save() { foreach (var (k, get) in saves) Db.Set(k, get()); }
