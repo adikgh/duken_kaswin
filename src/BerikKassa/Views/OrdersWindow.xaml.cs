@@ -253,7 +253,7 @@ public partial class OrdersWindow : Window
         if (sh == null) { Ask.Toast(this, Lng.T("Алдымен сменаны ашыңыз")); return; }
         long total = items.Sum(x => (long)Math.Round(x.line.Unit * x.qty));
         long debtOff = Math.Min(total, cur.DebtRest), money = total - debtOff;
-        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), _ => Lng.T("қолма-қол") };
+        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), "bank" => Lng.T("аударыммен"), _ => Lng.T("қолма-қол") };
         var text = (full ? Lng.T("Чек толық жойылады: ") : Lng.F("{0} тауар қайтарылады: ", items.Count)) + Money.Fmt(total) + ".";
         if (debtOff > 0) text += Lng.F("\nҚарыздан шегеріледі: {0}.", Money.Fmt(debtOff));
         if (money > 0) text += Lng.F("\nКлиентке қайтарылады ({0}): {1}.", how, Money.Fmt(money));
@@ -362,7 +362,7 @@ public partial class OrdersWindow : Window
         if (amount > Rest) { DebtErr.Text = Lng.T("Қарыздан көп: ең көбі ") + Money.Fmt(Rest); return; }
         var sh = Store.OpenShift();
         if (sh == null) { DebtErr.Text = Lng.T("Алдымен сменаны ашыңыз"); return; }
-        var method = DQr.IsChecked == true ? "qr" : DCard.IsChecked == true ? "transfer" : "cash";
+        var method = DQr.IsChecked == true ? "qr" : DCard.IsChecked == true ? "transfer" : DBank.IsChecked == true ? "bank" : "cash";
         // Ескі чектен бастап жабамыз; артығы (сервердегі қарыз) — тек телефонмен
         long left = amount;
         foreach (var r in clientSales.OrderBy(r => r.Dt))

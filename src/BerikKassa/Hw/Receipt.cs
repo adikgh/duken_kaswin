@@ -22,8 +22,8 @@ public static class Receipt
     {
         if (string.IsNullOrEmpty(Printer)) return;
         using var c = Db.Open();
-        var s = Db.Query(c, "SELECT number, dt, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, rcode FROM sale WHERE uuid = $u",
-            r => (n: r.Long(0), dt: r.Str(1), total: r.Long(2), disc: r.Long(3), cash: r.Long(4), qr: r.Long(5), card: r.Long(6), debt: r.Long(7), chg: r.Long(8), ph: r.Str(9), rc: r.Str(10)),
+        var s = Db.Query(c, "SELECT number, dt, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, rcode, pay_bank FROM sale WHERE uuid = $u",
+            r => (n: r.Long(0), dt: r.Str(1), total: r.Long(2), disc: r.Long(3), cash: r.Long(4), qr: r.Long(5), card: r.Long(6), debt: r.Long(7), chg: r.Long(8), ph: r.Str(9), rc: r.Str(10), bank: r.Long(11)),
             ("$u", uuid)).First();
         var items = Db.Query(c, "SELECT name, qty, price, weight, sum, unit FROM sale_item WHERE sale_uuid = $u ORDER BY id",
             r => (name: r.Str(0) ?? "", qty: r.Dbl(1), price: r.Long(2), kg: !r.IsDBNull(3), sum: r.Long(4), unit: r.Str(5) ?? "кг"), ("$u", uuid));
@@ -45,6 +45,7 @@ public static class Receipt
         if (s.cash > 0) p.Pair(Lng.T("Қолма-қол"), s.cash.ToString("#,0"));
         if (s.qr > 0) p.Pair("Kaspi QR", s.qr.ToString("#,0"));
         if (s.card > 0) p.Pair(Lng.T("Карта"), s.card.ToString("#,0"));
+        if (s.bank > 0) p.Pair(Lng.T("Аударым"), s.bank.ToString("#,0"));
         if (s.debt > 0) p.Pair(Lng.T("Қарызға"), s.debt.ToString("#,0"));
         if (s.chg > 0) p.Pair(Lng.T("Қайтарым"), s.chg.ToString("#,0"));
         if (!string.IsNullOrEmpty(s.ph)) p.Pair(Lng.T("Клиент"), s.ph!);
@@ -66,6 +67,7 @@ public static class Receipt
         p.Pair(Lng.T("  қолма-қол"), r.Cash.ToString("#,0"));
         p.Pair("  Kaspi QR", r.Qr.ToString("#,0"));
         p.Pair(Lng.T("  карта"), r.Card.ToString("#,0"));
+        p.Pair(Lng.T("  аударым"), r.Bank.ToString("#,0"));
         p.Pair(Lng.T("  қарызға"), r.Debt.ToString("#,0"));
         p.Pair(Lng.T("Жеңілдік"), r.Discount.ToString("#,0"));
         p.Sep();

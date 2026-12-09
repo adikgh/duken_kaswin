@@ -484,5 +484,10 @@
  "Жаңа нұсқа {0} дайын": "Yangi versiya {0} tayyor",
  "Жаңарту жүктелмеді": "Yangilanish yuklanmadi",
  "Соңғы нұсқа орнатылған": "Oxirgi versiya o‘rnatilgan",
- "Толық экран": "To‘liq ekran"
+ "Толық экран": "To‘liq ekran",
+ "Аударым": "O‘tkazma",
+ "  аударым": "  o‘tkazma",
+ "аударыммен": "o‘tkazma orqali",
+ "Клиенттің аударымы түскенін тексеріп, «Төлеу» басыңыз.": "Mijozning o‘tkazmasi tushganini tekshirib, «To‘lash» tugmasini bosing.",
+ "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Naqd bo‘lmagan qismlar chek summasidan oshmasligi kerak"
 }

@@ -110,6 +110,7 @@ public static class SyncService
         if (j["company"] is JsonObject co)
         {
             SetIn(c, "company_name", Str(co, "name"));
+            CompanyPay(c, co);
             // Таразы жапсырмасының ережесі (веб-кассадағы bc::parse_weight-пен бірдей): on|префикстер|PLU ұзындығы|weight/price|мән ұзындығы
             var wb = co["weight_barcode"] as JsonObject;
             SetIn(c, "weight_barcode", wb == null ? "" : string.Join("|", wb["enabled"]?.GetValue<bool>() == true ? "1" : "0",
@@ -126,6 +127,13 @@ public static class SyncService
         if (j["points"] is JsonArray pts) SetIn(c, "points", pts.ToJsonString());
         if (since == "") { SetIn(c, "catalog_full_day", day); SetIn(c, "opt_full", "1"); catalogFresh = true; }
         tx.Commit();
+    }
+
+    // Компанияның төлем түрлері мен «Қарызға» қосқышы (жоқ болса — ескі сервер: қарыз қосулы, cash/qr/transfer/mixed)
+    static void CompanyPay(Microsoft.Data.Sqlite.SqliteConnection c, JsonObject co)
+    {
+        if (co["debt"] != null) SetIn(c, "debt_on", Int(co, "debt") == 0 ? "0" : "1");
+        if (co["pay_types"] is JsonArray pt) SetIn(c, "pay_types", string.Join(",", pt.Select(x => x?.ToString())));
     }
 
     // Бір тауарды жергілікті базаға жазу (catalog.php не product_add.php пішімі)
@@ -152,6 +160,7 @@ public static class SyncService
         using var tx = c.BeginTransaction();
         SetIn(c, "salt", Str(j, "salt"));
         if (j["points"] is JsonArray pts) SetIn(c, "points", pts.ToJsonString());
+        if (j["company"] is JsonObject sco) CompanyPay(c, sco);
         Db.Exec(c, "DELETE FROM staff");
         foreach (var r in Arr(j, "staff"))
         {
@@ -249,14 +258,14 @@ public static class SyncService
     static JsonObject SaleJson(SqliteConnection c, string uuid)
     {
         var o = Db.Query(c, """
-            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status, rcode, branch_id
+            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status, rcode, branch_id, pay_bank
             FROM sale WHERE uuid = $u
             """, r => new JsonObject
         {
             ["number"] = r.Long(0), ["ins_dt"] = r.Str(1), ["upd_dt"] = r.Str(1), ["user_id"] = r.Long(2),
             ["total"] = r.Long(3), ["promo_discount"] = r.Long(4),
-            ["pay_cash"] = r.Long(5), ["pay_qr"] = r.Long(6), ["pay_transfer"] = r.Long(7), ["debt_sum"] = r.Long(8),
-            ["payment_method"] = Method(r.Long(5), r.Long(6), r.Long(7), r.Long(8)),
+            ["pay_cash"] = r.Long(5), ["pay_qr"] = r.Long(6), ["pay_transfer"] = r.Long(7), ["pay_bank"] = r.Long(15), ["debt_sum"] = r.Long(8),
+            ["payment_method"] = Method(r.Long(5), r.Long(6), r.Long(7), r.Long(8), r.Long(15)),
             ["phone"] = r.Str(9), ["comment"] = r.Str(11),
             ["paid"] = 1, ["order_status"] = r.Long(12) == 1 ? 4 : 6, ["order_type"] = 1, ["source"] = "win",
             ["quantity"] = 0, ["rcode"] = r.Str(13), ["branch_id"] = r.IsDBNull(14) ? null : r.Long(14),
@@ -284,12 +293,13 @@ public static class SyncService
         return res;
     }
 
-    static string Method(long cash, long qr, long card, long debt)
+    // Төлем түрі (API_payments.md): bank = аударым, transfer = карта
+    static string Method(long cash, long qr, long card, long debt, long bank = 0)
     {
-        int n = (cash > 0 ? 1 : 0) + (qr > 0 ? 1 : 0) + (card > 0 ? 1 : 0);
+        int n = (cash > 0 ? 1 : 0) + (qr > 0 ? 1 : 0) + (card > 0 ? 1 : 0) + (bank > 0 ? 1 : 0);
         if (debt > 0) return "debt";
         if (n > 1) return "mixed";
-        return qr > 0 ? "qr" : card > 0 ? "transfer" : "cash";
+        return qr > 0 ? "qr" : card > 0 ? "transfer" : bank > 0 ? "bank" : "cash";
     }
 
     static JsonObject ShiftJson(SqliteConnection c, string uuid) => Db.Query(c, """
@@ -306,9 +316,9 @@ public static class SyncService
         if (!r.IsDBNull(7)) s["expected_cash"] = r.Long(7);
         if (!r.IsDBNull(8)) { s["counted_cash"] = r.Long(8); s["diff"] = r.Long(8) - r.Long(7); }
         // Ауысым жиынтығы сатулардан
-        var t = Db.Query(c, "SELECT count(*), sum(total), sum(pay_cash - change_sum), sum(pay_qr), sum(pay_card) FROM sale WHERE shift_uuid = $u AND status = 1",
-            q => (n: q.Long(0), tot: q.Long(1), cash: q.Long(2), qr: q.Long(3), card: q.Long(4)), ("$u", uuid)).First();
-        s["orders_cnt"] = t.n; s["totol"] = t.tot; s["pay_cash"] = t.cash; s["pay_qr"] = t.qr; s["pay_transfer"] = t.card;
+        var t = Db.Query(c, "SELECT count(*), sum(total), sum(pay_cash - change_sum), sum(pay_qr), sum(pay_card), sum(pay_bank) FROM sale WHERE shift_uuid = $u AND status = 1",
+            q => (n: q.Long(0), tot: q.Long(1), cash: q.Long(2), qr: q.Long(3), card: q.Long(4), bank: q.Long(5)), ("$u", uuid)).First();
+        s["orders_cnt"] = t.n; s["totol"] = t.tot; s["pay_cash"] = t.cash; s["pay_qr"] = t.qr; s["pay_transfer"] = t.card; s["pay_bank"] = t.bank;
         return new JsonObject { ["uuid"] = uuid, ["shift"] = s };
     }, ("$u", uuid)).First();
 

@@ -32,6 +32,7 @@ public class OrderView
     public long Cash { get; set; }   // қайтарымсыз
     public long Qr { get; set; }
     public long Card { get; set; }
+    public long Bank { get; set; }   // аударым
     public long Debt { get; set; }
     public long DebtRest { get; set; }
     public long ReturnedSum { get; set; }
@@ -56,12 +57,13 @@ public class OrderView
             if (Cash > 0) p.Add(Lng.T("Қолма-қол"));
             if (Qr > 0) p.Add("Kaspi QR");
             if (Card > 0) p.Add(Lng.T("Карта"));
+            if (Bank > 0) p.Add(Lng.T("Аударым"));
             if (Debt > 0) p.Add(Lng.T("Қарызға"));
             return p.Count == 0 ? "—" : string.Join(" + ", p);
         }
     }
     // Ақша қайтару әдісі: тек бір түрмен төленсе сол, әйтпесе қолма-қол
-    public string MoneyMethod => Qr > 0 && Cash == 0 && Card == 0 ? "qr" : Card > 0 && Cash == 0 && Qr == 0 ? "transfer" : "cash";
+    public string MoneyMethod => Cash > 0 || new[] { Qr, Card, Bank }.Count(x => x > 0) != 1 ? "cash" : Qr > 0 ? "qr" : Card > 0 ? "transfer" : "bank";
 }
 
 public static class Orders
@@ -86,29 +88,29 @@ public static class Orders
             where += q!.All(char.IsDigit) && q.Length <= 5 ? " AND s.number = $n" : " AND (s.client_phone LIKE $q OR s.client_name LIKE $q)";
         return Db.Query(c, $"""
             SELECT s.uuid, s.number, s.dt, s.total, {(debts ? DebtRest : "s.debt_sum")}, {RetSum}, s.client_phone, s.client_name,
-                   s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, s.synced
+                   s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, s.synced, s.pay_bank
             FROM sale s WHERE {where} ORDER BY s.dt DESC LIMIT 300
             """, r =>
         {
-            var v = new OrderView { Cash = r.Long(8), Qr = r.Long(9), Card = r.Long(10), Debt = r.Long(11) };
+            var v = new OrderView { Cash = r.Long(8), Qr = r.Long(9), Card = r.Long(10), Debt = r.Long(11), Bank = r.Long(13) };
             return new Row(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Long(4), r.Long(5), r.Str(6), r.Str(7), v.PayText, Queued: r.Long(12) == 0);
         }, ("$d", day), ("$n", long.TryParse(q, out var n) ? n : 0), ("$q", "%" + q + "%"));
     }
 
     // ---------- Тапсырыстар беті (веб-кассадағы кесте): күн бойынша не іздеу бойынша ----------
     public record SaleRow(string Uuid, long Number, string Dt, long UserId, string? Phone, string? Name, long Cash, long Qr, long Card, long Debt,
-        double Qty, long Total, long Returned, bool Remote, bool Queued, string? RCode = null)
+        double Qty, long Total, long Returned, bool Remote, bool Queued, string? RCode = null, long Bank = 0)
     {
         public string NumText => Core.RCode.Ok(RCode) ? Core.RCode.Short(RCode) : Number > 0 ? Number.ToString() : "—";
-        public string Kind => Debt > 0 && Cash + Qr + Card == 0 ? "debt" : new[] { Cash, Qr, Card }.Count(x => x > 0) > 1 ? "mixed" : Qr > 0 ? "qr" : Card > 0 ? "transfer" : "cash";
+        public string Kind => Debt > 0 && Cash + Qr + Card + Bank == 0 ? "debt" : new[] { Cash, Qr, Card, Bank }.Count(x => x > 0) > 1 ? "mixed" : Qr > 0 ? "qr" : Card > 0 ? "transfer" : Bank > 0 ? "bank" : "cash";
         public string PayText
         {
             get
             {
                 if (Kind == "debt") return Lng.T("Қарыз");
                 var p = new List<string>();
-                if (Kind == "mixed") { if (Cash > 0) p.Add(Lng.T("Қолма-қол ") + Money.Fmt(Cash)); if (Qr > 0) p.Add("Kaspi QR " + Money.Fmt(Qr)); if (Card > 0) p.Add(Lng.T("Карта ") + Money.Fmt(Card)); }
-                else p.Add(Kind == "qr" ? "Kaspi QR" : Kind == "transfer" ? Lng.T("Карта") : Lng.T("Қолма-қол"));
+                if (Kind == "mixed") { if (Cash > 0) p.Add(Lng.T("Қолма-қол ") + Money.Fmt(Cash)); if (Qr > 0) p.Add("Kaspi QR " + Money.Fmt(Qr)); if (Card > 0) p.Add(Lng.T("Карта ") + Money.Fmt(Card)); if (Bank > 0) p.Add(Lng.T("Аударым") + " " + Money.Fmt(Bank)); }
+                else p.Add(Kind == "qr" ? "Kaspi QR" : Kind == "transfer" ? Lng.T("Карта") : Kind == "bank" ? Lng.T("Аударым") : Lng.T("Қолма-қол"));
                 if (Debt > 0) p.Add(Lng.T("Қарыз ") + Money.Fmt(Debt));
                 return string.Join(" · ", p);
             }
@@ -132,9 +134,9 @@ public static class Orders
         using var c = Db.Open();
         var local = Db.Query(c, $"""
             SELECT s.uuid, s.number, s.dt, ifnull(s.user_id, 0), s.client_phone, s.client_name, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum,
-                   (SELECT ifnull(sum(CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END), 0) FROM sale_item i WHERE i.sale_uuid = s.uuid), s.total, {RetSum}, s.synced, s.rcode
+                   (SELECT ifnull(sum(CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END), 0) FROM sale_item i WHERE i.sale_uuid = s.uuid), s.total, {RetSum}, s.synced, s.rcode, s.pay_bank
             FROM sale s WHERE {where} ORDER BY s.dt DESC LIMIT 2000
-            """, r => new SaleRow(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Str(4), r.Str(5), r.Long(6), r.Long(7), r.Long(8), r.Long(9), r.Dbl(10), r.Long(11), r.Long(12), false, r.Long(13) == 0, r.Str(14)),
+            """, r => new SaleRow(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Str(4), r.Str(5), r.Long(6), r.Long(7), r.Long(8), r.Long(9), r.Dbl(10), r.Long(11), r.Long(12), false, r.Long(13) == 0, r.Str(14), r.Long(15)),
             ("$rc", q), ("$rs", shortRc), ("$d1", d1), ("$d2", d2), ("$n", long.TryParse(q, out var n) ? n : 0), ("$q", "%" + (digits == "" ? q : digits) + "%"), ("$qq", "%" + q + "%"));
         // Сервер берген нөмір (точкалар/кассалар ортақ нөмірлеуі) — жергіліктіден басым
         var sn = ServerSales.GroupBy(r => r.Uuid).ToDictionary(g => g.Key, g => g.First());
@@ -168,9 +170,9 @@ public static class Orders
             {
                 var o = x!["order"]!;
                 if (!DateTime.TryParse(o["ins_dt"]?.ToString(), out var dt)) continue;
-                var v = new OrderView { Cash = N(o["pay_cash"]), Qr = N(o["pay_qr"]), Card = N(o["pay_transfer"]), Debt = N(o["debt_sum"]) };
-                if (v.Cash + v.Qr + v.Card + v.Debt == 0)
-                    switch (o["payment_method"]?.ToString()) { case "qr": v.Qr = N(o["total"]); break; case "transfer": v.Card = N(o["total"]); break; case "debt": v.Debt = N(o["total"]); break; default: v.Cash = N(o["total"]); break; }
+                var v = new OrderView { Cash = N(o["pay_cash"]), Qr = N(o["pay_qr"]), Card = N(o["pay_transfer"]), Bank = N(o["pay_bank"]), Debt = N(o["debt_sum"]) };
+                if (v.Cash + v.Qr + v.Card + v.Bank + v.Debt == 0)
+                    switch (o["payment_method"]?.ToString()) { case "qr": v.Qr = N(o["total"]); break; case "transfer": v.Card = N(o["total"]); break; case "bank": v.Bank = N(o["total"]); break; case "debt": v.Debt = N(o["total"]); break; default: v.Cash = N(o["total"]); break; }
                 list.Add(new Row(x["uuid"]?.ToString() ?? "", N(o["number"]), (dt + shift).ToString("yyyy-MM-dd HH:mm:ss"), N(o["total"]), v.Debt, 0,
                     o["phone"]?.ToString(), null, v.PayText, Remote: true));
                 double qn = 0;
@@ -178,7 +180,7 @@ public static class Orders
                     qn += double.TryParse(p?["weight"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) && w > 0 ? 1
                         : double.TryParse(p?["quantity"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var q1) ? q1 : 1;
                 sales.Add(new SaleRow(x["uuid"]?.ToString() ?? "", N(o["number"]), (dt + shift).ToString("yyyy-MM-dd HH:mm:ss"), N(o["user_id"]), o["phone"]?.ToString(), null,
-                    v.Cash, v.Qr, v.Card, v.Debt, qn, N(o["total"]), 0, true, false, o["rcode"]?.ToString()));
+                    v.Cash, v.Qr, v.Card, v.Debt, qn, N(o["total"]), 0, true, false, o["rcode"]?.ToString(), v.Bank));
             }
             ServerRows = list; ServerSales = sales; ServerAt = DateTime.Now;
             // Сервер берген нөмір жергілікті базаға да жазылады (чекті қайта басқанда сол нөмір шығады)
@@ -214,12 +216,12 @@ public static class Orders
     {
         using var c = Db.Open();
         var o = Db.Query(c, $"""
-            SELECT s.uuid, s.number, s.dt, s.total, s.discount, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, {DebtRest}, {RetSum}, s.client_phone, s.client_name, ifnull(s.user_id, 0), s.rcode
+            SELECT s.uuid, s.number, s.dt, s.total, s.discount, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, {DebtRest}, {RetSum}, s.client_phone, s.client_name, ifnull(s.user_id, 0), s.rcode, s.pay_bank
             FROM sale s WHERE s.uuid = $u
             """, r => new OrderView
         {
             Uuid = r.Str(0)!, Number = r.Long(1), Dt = r.Str(2)!, Total = r.Long(3), Discount = r.Long(4), Cash = r.Long(5), Qr = r.Long(6), Card = r.Long(7),
-            Debt = r.Long(8), DebtRest = r.Long(9), ReturnedSum = r.Long(10), Phone = r.Str(11), ClientName = r.Str(12), UserId = r.Long(13), RCode = r.Str(14),
+            Debt = r.Long(8), DebtRest = r.Long(9), ReturnedSum = r.Long(10), Phone = r.Str(11), ClientName = r.Str(12), UserId = r.Long(13), RCode = r.Str(14), Bank = r.Long(15),
         }, ("$u", uuid)).FirstOrDefault();
         if (o == null) return null;
         o.Lines = Db.Query(c, """
@@ -245,7 +247,7 @@ public static class Orders
         {
             Remote = true, Uuid = j["uuid"]!.ToString(), Number = L(o["number"]),
             Dt = DateTime.TryParse(o["ins_dt"]?.ToString(), out var sdt) ? (sdt + ServerShift).ToString("yyyy-MM-dd HH:mm:ss") : "", Total = L(o["total"]),
-            Cash = L(o["pay_cash"]), Qr = L(o["pay_qr"]), Card = L(o["pay_transfer"]), Debt = L(o["debt_sum"]), DebtRest = L(j["debt_rest"]),
+            Cash = L(o["pay_cash"]), Qr = L(o["pay_qr"]), Card = L(o["pay_transfer"]), Bank = L(o["pay_bank"]), Debt = L(o["debt_sum"]), DebtRest = L(j["debt_rest"]),
             Phone = o["phone"]?.ToString(), UserId = L(o["user_id"]), RCode = o["rcode"]?.ToString(),
         };
         foreach (var p in j["products"]?.AsArray() ?? [])
@@ -346,7 +348,9 @@ public static class Orders
     // Қарыздар клиент бойынша. Онлайн: сервер тізімі − әлі жіберілмеген өтеулер + әлі жіберілмеген қарыз сатулары.
     // Офлайн: тек осы кассаның сатулары
     // Қарызы бар клиент жоқ болса, мәзірде «Қарыздар» көрсетілмейді (сервердегі соңғы тізім не осы кассаның қарыз сатулары)
-    public static bool HasDebts() => Db.Get("debt_cnt", "0") != "0" || Debtors().Count > 0;
+    public static bool HasDebts() => DebtOn && (Db.Get("debt_cnt", "0") != "0" || Debtors().Count > 0);
+    // Компанияда «Қарызға» қосулы ма (catalog/staff company.debt; ескі серверде — қосулы)
+    public static bool DebtOn => Db.Get("debt_on", "1") != "0";
 
     public static List<DebtClient> Debtors()
     {

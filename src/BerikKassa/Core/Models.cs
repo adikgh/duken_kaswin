@@ -125,7 +125,8 @@ public class Payment
 {
     public long Cash { get; set; }      // қолма-қол алынған (қайтарымды қоса)
     public long Qr { get; set; }        // Kaspi QR
-    public long Card { get; set; }      // карта / POS терминал
+    public long Card { get; set; }      // карта / POS терминал (сервер: transfer)
+    public long Bank { get; set; }      // аударым / перевод (сервер: bank)
     public long Debt { get; set; }      // қарызға
     public long Change { get; set; }    // қайтарым
     public string? ClientPhone { get; set; }

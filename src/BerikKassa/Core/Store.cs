@@ -147,9 +147,9 @@ public static class Store
         // Сервердегі бүгінгі нөмірден кем болмасын (веб-касса мен басқа кассалар да сатады)
         if (Db.Get("srv_num_day") == dayStart.Substring(0, 10) && long.TryParse(Db.Get("srv_num_max"), out var srvMax)) number = Math.Max(number, srvMax + 1);
         Db.Exec(c, """
-            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name, rcode, branch_id)
-            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn, $rc, $br)
-            """, ("$br", br),
+            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name, rcode, branch_id, pay_bank)
+            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn, $rc, $br, $bank)
+            """, ("$br", br), ("$bank", pay.Bank),
             ("$rc", RCode.Next(c, Db.Local)), ("$u", uuid), ("$n", number), ("$dt", dt), ("$who", who.UserId), ("$sh", shiftUuid), ("$t", cart.Total), ("$disc", cart.Discount),
             ("$cash", pay.Cash), ("$qr", pay.Qr), ("$card", pay.Card), ("$debt", pay.Debt), ("$chg", pay.Change),
             ("$ph", pay.ClientPhone), ("$cn", pay.ClientName));
@@ -194,6 +194,7 @@ public static class Store
 
     public record Report(long Orders, long Total, long Cash, long Qr, long Card, long Debt, long Discount, long OpeningCash, long CashIn, long CashOut, long CashRet)
     {
+        public long Bank { get; init; }
         public long Returns { get; init; }
         public long ReturnsCnt { get; init; }
         public long DebtPaid { get; init; }
@@ -211,6 +212,7 @@ public static class Store
             FROM sale WHERE shift_uuid = $u AND status = 1
             """, r => new Report(r.Long(0), r.Long(1), r.Long(2), r.Long(3), r.Long(4), r.Long(5), r.Long(6), s.Item1, s.Item2, s.Item3, s.Item4)
             {
+                Bank = Convert.ToInt64(Db.Scalar(c, "SELECT ifnull(sum(pay_bank), 0) FROM sale WHERE shift_uuid = $u AND status = 1", ("$u", shiftUuid))),
                 Returns = Convert.ToInt64(Db.Scalar(c, "SELECT ifnull(sum(total), 0) FROM sale_return WHERE shift_uuid = $u", ("$u", shiftUuid))),
                 ReturnsCnt = Convert.ToInt64(Db.Scalar(c, "SELECT count(*) FROM sale_return WHERE shift_uuid = $u", ("$u", shiftUuid))),
                 DebtPaid = Convert.ToInt64(Db.Scalar(c, "SELECT ifnull(sum(amount), 0) FROM debt_pay WHERE shift_uuid = $u", ("$u", shiftUuid))),

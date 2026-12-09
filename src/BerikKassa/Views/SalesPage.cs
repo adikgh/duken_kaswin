@@ -136,7 +136,7 @@ public class SalesPage : UserControl
 
         // Төлем түрі: белгілер
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (k, ic, tip) in new[] { ("", "IcGrid", Lng.T("Барлығы")), ("cash", "IcCash", Lng.T("Қолма-қол")), ("qr", "IcQr", "Kaspi QR"), ("transfer", "IcCard", Lng.T("Карта")), ("mixed", "IcLayers", Lng.T("Аралас")) })
+        foreach (var (k, ic, tip) in new[] { ("", "IcGrid", Lng.T("Барлығы")), ("cash", "IcCash", Lng.T("Қолма-қол")), ("qr", "IcQr", "Kaspi QR"), ("transfer", "IcCard", Lng.T("Карта")), ("bank", "IcBank", Lng.T("Аударым")), ("mixed", "IcLayers", Lng.T("Аралас")) })
         {
             var key = k;
             var b = Sq(ic, () => { fPm = key; Load(); }); b.ToolTip = tip;
@@ -506,11 +506,13 @@ public class SalesPage : UserControl
         }
         SumRow(Lng.T("Сома"), o.Total + o.Discount);
         if (o.Discount > 0) SumRow(Lng.T("Жеңілдік"), -o.Discount, false, "#B42318");
-        var paid = o.Cash + o.Qr + o.Card;
+        var paid = o.Cash + o.Qr + o.Card + o.Bank;
         SumRow(Lng.T("Төленді"), paid);
-        if (o.Cash > 0 && (o.Qr > 0 || o.Card > 0 || o.Debt > 0)) SumRow(Lng.T("Қолма-қол"), o.Cash, true);
-        if (o.Qr > 0 && (o.Cash > 0 || o.Card > 0 || o.Debt > 0)) SumRow("Kaspi QR", o.Qr, true);
-        if (o.Card > 0 && (o.Cash > 0 || o.Qr > 0 || o.Debt > 0)) SumRow(Lng.T("Карта"), o.Card, true);
+        var parts = new[] { o.Cash, o.Qr, o.Card, o.Bank, o.Debt }.Count(x => x > 0) > 1;
+        if (o.Cash > 0 && parts) SumRow(Lng.T("Қолма-қол"), o.Cash, true);
+        if (o.Qr > 0 && parts) SumRow("Kaspi QR", o.Qr, true);
+        if (o.Card > 0 && parts) SumRow(Lng.T("Карта"), o.Card, true);
+        if (o.Bank > 0 && parts) SumRow(Lng.T("Аударым"), o.Bank, true);
         if (o.Debt > 0) SumRow(Lng.T("Қарызға"), o.Debt, true);
         if (o.ReturnedSum > 0) SumRow(Lng.T("Қайтарылды"), -o.ReturnedSum);
         sums.Children.Add(new Border { Height = 1, Background = B("#E6E8E4"), Margin = new Thickness(0, 8, 0, 8) });
@@ -559,9 +561,9 @@ public class SalesPage : UserControl
 
     static string PayName(OrderView o)
     {
-        var n = new[] { o.Cash, o.Qr, o.Card }.Count(x => x > 0);
+        var n = new[] { o.Cash, o.Qr, o.Card, o.Bank }.Count(x => x > 0);
         if (n == 0 && o.Debt > 0) return Lng.T("Қарыз");
-        var s = n > 1 ? Lng.T("Аралас") : o.Qr > 0 ? "Kaspi QR" : o.Card > 0 ? Lng.T("Карта") : Lng.T("Қолма-қол");
+        var s = n > 1 ? Lng.T("Аралас") : o.Qr > 0 ? "Kaspi QR" : o.Card > 0 ? Lng.T("Карта") : o.Bank > 0 ? Lng.T("Аударым") : Lng.T("Қолма-қол");
         return o.Debt > 0 ? s + Lng.T(" + қарыз") : s;
     }
 
@@ -592,7 +594,7 @@ public class SalesPage : UserControl
         if (sh == null) { Ask.Toast(owner, Lng.T("Алдымен сменаны ашыңыз")); return; }
         long total = items.Sum(x => (long)Math.Round(x.line.Unit * x.qty));
         long debtOff = Math.Min(total, cur.DebtRest), money = total - debtOff;
-        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), _ => Lng.T("қолма-қол") };
+        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), "bank" => Lng.T("аударыммен"), _ => Lng.T("қолма-қол") };
         var text = (full ? Lng.T("Чек толық жойылады: ") : Lng.F("{0} тауар қайтарылады: ", items.Count)) + Money.Fmt(total) + ".";
         if (debtOff > 0) text += Lng.F("\nҚарыздан шегеріледі: {0}.", Money.Fmt(debtOff));
         if (money > 0) text += Lng.F("\nКлиентке қайтарылады ({0}): {1}.", how, Money.Fmt(money));

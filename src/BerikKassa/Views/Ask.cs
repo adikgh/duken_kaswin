@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,6 +24,8 @@ public static class Ask
     public static Button Ok(string text, Action click, string style = "WebBtn")
     {
         var b = new Button { Content = text, Style = R<Style>(style), Margin = new Thickness(0, 18, 0, 0), IsDefault = true };
+        System.Windows.Automation.AutomationProperties.SetName(b, text);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(b, "AskOk");
         b.Click += (_, _) => click();
         return b;
     }

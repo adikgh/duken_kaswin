@@ -62,7 +62,10 @@
             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14,0,12" Margin="0,0,0,14">
               <TextBlock Text="{l:T 'Төлем'}" FontSize="17" FontWeight="SemiBold" />
             </Border>
-            <UniformGrid Columns="5" Margin="0,0,-8,0">
+            <UniformGrid x:Name="Tiles" Columns="5" Margin="0,0,-8,0">
+              <RadioButton x:Name="MBank" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" Tag="#2563EB">
+                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcBank}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="{l:T 'Аударым'}" Margin="0,4,0,0" /></StackPanel>
+              </RadioButton>
               <RadioButton x:Name="MCash" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" IsChecked="True" Tag="#0EA768">
                 <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcCash}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="{l:T 'Қолма-қол'}" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>

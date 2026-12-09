@@ -7,7 +7,11 @@ namespace BerikKassa.Data;
 // сатулар мен ауысымдар осында жазылып, synced = 0 болса серверге кезекпен кетеді.
 public static class Db
 {
-    public static string Dir { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BerikKassa");
+    public static string Dir { get; } =
+#if DEBUG
+        Environment.GetEnvironmentVariable("BERIK_DATA") is { Length: > 0 } dd ? dd : // тест: бөлек деректер папкасы (нағыз kassa.db-ге тимейді)
+#endif
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BerikKassa");
     static string ConnStr => new SqliteConnectionStringBuilder { DataSource = Path.Combine(Dir, "kassa.db"), Cache = SqliteCacheMode.Shared }.ToString();
 
     public static SqliteConnection Open()
@@ -89,6 +93,7 @@ public static class Db
         AddCol(c, "staff", "points", "TEXT");
         AddCol(c, "sale", "branch_id", "INTEGER");
         AddCol(c, "shift", "branch_id", "INTEGER");
+        AddCol(c, "sale", "pay_bank", "INTEGER NOT NULL DEFAULT 0"); // Аударым (Перевод)
         AddCol(c, "sale_return", "remote", "INTEGER NOT NULL DEFAULT 0");
         AddCol(c, "sale_return_item", "item_uuid", "TEXT");
         AddCol(c, "sale_return_item", "name", "TEXT");

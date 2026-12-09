@@ -64,7 +64,8 @@
               <Button x:Name="AllBtn" DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="60" Margin="10,0,0,0" Content="{l:T 'Барлығы'}" Click="AllDebt_Click" />
               <TextBox x:Name="PayAmount" Style="{StaticResource BigField}" Tag="0 ₸" TextChanged="PayAmount_Changed" />
             </DockPanel>
-            <UniformGrid Columns="3" Margin="0,12,-8,0">
+            <UniformGrid Columns="4" Margin="0,12,-8,0">
+              <RadioButton x:Name="DBank" Style="{StaticResource Seg}" Padding="4,0" FontSize="14" GroupName="dm" Content="{l:T 'Аударым'}" />
               <RadioButton x:Name="DCash" Style="{StaticResource Seg}" Padding="4,0" FontSize="14" GroupName="dm" IsChecked="True" Content="{l:T 'Қолма-қол'}" />
               <RadioButton x:Name="DQr" Style="{StaticResource Seg}" Padding="4,0" FontSize="14" GroupName="dm" Content="Kaspi QR" />
               <RadioButton x:Name="DCard" Style="{StaticResource Seg}" Padding="4,0" FontSize="14" GroupName="dm" Content="{l:T 'Карта'}" />

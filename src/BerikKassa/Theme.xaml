@@ -405,8 +405,12 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Window">
-          <Border Margin="24" Background="White" CornerRadius="16" BorderBrush="#141C1F1D" BorderThickness="1">
-            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity=".16" /></Border.Effect>
+          <!-- Көлеңке бөлек қабатта: мазмұн айналғанда (scroll) көлеңке қайта сызылмайды, айналу жеңіл -->
+          <Grid Margin="24">
+          <Border Background="White" CornerRadius="16">
+            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity=".16" RenderingBias="Performance" /></Border.Effect>
+          </Border>
+          <Border Background="White" CornerRadius="16" BorderBrush="#141C1F1D" BorderThickness="1">
             <DockPanel>
               <Border DockPanel.Dock="Top" Tag="drag" Background="Transparent" Padding="24,18,16,10">
                 <DockPanel>
@@ -417,6 +421,7 @@
               <ContentPresenter Margin="24,6,24,24" />
             </DockPanel>
           </Border>
+          </Grid>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -573,6 +578,7 @@
   </Style>
   <Geometry x:Key="IcCash">M3,7 H21 V17 H3 Z M12,9.5 A2.5,2.5 0 1 1 11.99,9.5 Z M6,10 V14 M18,10 V14</Geometry>
   <Geometry x:Key="IcQr">M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H16 V16 H14 Z M18,18 H20 V20 H18 Z M18,14 H20 M14,20 H16 V18</Geometry>
+  <Geometry x:Key="IcBank">M3,21 H21 M5,21 V11 M9.5,21 V11 M14.5,21 V11 M19,21 V11 M3,10 L12,4 L21,10 Z</Geometry>
   <Geometry x:Key="IcCard">M3,6 H21 V18 H3 Z M3,10 H21 M6,15 H10</Geometry>
   <Geometry x:Key="IcMix">M4,7 H15 L12,4 M15,7 L12,10 M20,17 H9 L12,14 M9,17 L12,20</Geometry>
   <Geometry x:Key="IcScale">M5,20 H19 L17,9 H7 Z M12,9 V5 M9,5 H15 M10,14 A2,2 0 1 0 14,14</Geometry>

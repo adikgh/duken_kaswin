@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -33,6 +33,7 @@ public class ShiftWindow : Window
         if (icon != null) sp.Children.Add(new Viewbox { Width = 18, Height = 18, Margin = new Thickness(0, 0, 10, 0), Child = new System.Windows.Shapes.Path { Data = R<Geometry>(icon), Style = R<Style>("Ic") } });
         sp.Children.Add(new TextBlock { Text = text });
         var b = new Button { Content = sp, Style = R<Style>(style) };
+        System.Windows.Automation.AutomationProperties.SetName(b, text);
         b.Click += click;
         return b;
     }
@@ -96,7 +97,7 @@ public class ShiftWindow : Window
         body.Children.Add(stats);
 
         var pay = new StackPanel();
-        Row(pay, Lng.T("Қолма-қол"), r.Cash); Row(pay, "Kaspi QR", r.Qr); Row(pay, Lng.T("Карта"), r.Card);
+        Row(pay, Lng.T("Қолма-қол"), r.Cash); Row(pay, "Kaspi QR", r.Qr); Row(pay, Lng.T("Карта"), r.Card); Row(pay, Lng.T("Аударым"), r.Bank);
         if (r.Debt > 0) Row(pay, Lng.T("Қарызға"), r.Debt, "Amber");
         if (r.Discount > 0) Row(pay, Lng.T("Жеңілдік"), r.Discount);
         if (r.Returns > 0) Row(pay, Lng.F("Қайтару ({0})", r.ReturnsCnt), r.Returns, "Red");

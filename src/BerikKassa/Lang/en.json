@@ -484,5 +484,10 @@
  "Жаңа нұсқа {0} дайын": "New version {0} is ready",
  "Жаңарту жүктелмеді": "Update not downloaded",
  "Соңғы нұсқа орнатылған": "The latest version is installed",
- "Толық экран": "Full screen"
+ "Толық экран": "Full screen",
+ "Аударым": "Bank transfer",
+ "  аударым": "  bank transfer",
+ "аударыммен": "by bank transfer",
+ "Клиенттің аударымы түскенін тексеріп, «Төлеу» басыңыз.": "Check that the customer's transfer has arrived, then press \"Pay\".",
+ "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Non-cash parts must not exceed the receipt total"
 }

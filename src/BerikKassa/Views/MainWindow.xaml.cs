@@ -510,17 +510,6 @@ public partial class MainWindow : Window
         };
         // Бас бөлім (веб .menu_ci): сұр дөңгелек аватар + аты + дүкен
         var head = new DockPanel { Margin = new Thickness(10, 8, 6, 10), LastChildFill = true };
-        // Кассирді ауыстыру — бас жақта, аттың жанында (жасыл шағын батырма)
-        var swRow = new StackPanel { Orientation = Orientation.Horizontal };
-        swRow.Children.Add(new Viewbox { Width = 15, Height = 15, Margin = new Thickness(0, 0, 7, 0), Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcSwap"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("GreenInk") } });
-        swRow.Children.Add(new TextBlock { Text = Lng.T("Ауыстыру"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("GreenInk"), VerticalAlignment = VerticalAlignment.Center });
-        var sw = new Button { Content = new Border { Background = (Brush)FindResource("GreenBg"), CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(12, 0, 14, 0), Child = swRow },
-            Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), ToolTip = Lng.T("Кассирді ауыстыру"),
-            Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) } };
-        System.Windows.Automation.AutomationProperties.SetAutomationId(sw, "SwitchCashier");
-        sw.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(() => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Core.Splash.Show(); locking = true; Close(); App.Lock(); }); };
-        DockPanel.SetDock(sw, Dock.Right);
-        head.Children.Add(sw);
         head.Children.Add(new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = (Brush)FindResource("SearchBg"), Margin = new Thickness(0, 0, 12, 0),
             Child = new Viewbox { Width = 20, Height = 20, Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcUser"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("Muted") } } });
         var nm = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -537,6 +526,16 @@ public partial class MainWindow : Window
         if (SyncService.LastSync is DateTime ls) st.Children.Add(new TextBlock { Text = Lng.T("Соңғы синхрон ") + ls.ToString("dd.MM HH:mm"), FontSize = 12, Foreground = muted, Margin = new Thickness(0, 2, 0, 0) });
         st.Children.Add(new TextBlock { Text = Lng.T("Нұсқа ") + Sync.Api.Ver, FontSize = 12, Foreground = muted, Margin = new Thickness(0, 2, 0, 0) });
         list.Children.Add(st);
+        // Кассирді ауыстыру — мәзірде бөлек, үлкен жасыл батырма
+        var swRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        swRow.Children.Add(new Viewbox { Width = 20, Height = 20, Margin = new Thickness(0, 0, 10, 0), Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcSwap"), Style = (Style)FindResource("Ic"), Stroke = Brushes.White } });
+        swRow.Children.Add(new TextBlock { Text = Lng.T("Кассирді ауыстыру"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+        var sw = new Button { Content = new Border { Background = (Brush)FindResource("Green"), CornerRadius = new CornerRadius(12), Height = 56, Child = swRow },
+            Cursor = Cursors.Hand, Margin = new Thickness(6, 0, 6, 12), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) } };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(sw, "SwitchCashier");
+        sw.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(() => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Core.Splash.Show(); locking = true; Close(); App.Lock(); }); };
+        list.Children.Add(sw);
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 0, 6, 6) });
         void Item(string icon, string text, Action a, bool red = false)
         {
