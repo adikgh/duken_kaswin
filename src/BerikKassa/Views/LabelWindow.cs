@@ -32,13 +32,13 @@ public class LabelWindow : Window
 
     public LabelWindow()
     {
-        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = "Жапсырма басу";
+        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = Lng.T("Жапсырма басу");
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { DialogResult = false; e.Handled = true; } };
         double listH = Math.Max(220, Math.Min(430, SystemParameters.WorkArea.Height / Look.Scale - 420));
 
         // ----- сол жақ: тауар таңдау -----
         var left = new StackPanel { Width = 500 };
-        search.Style = R<Style>("SearchField"); search.Tag = "Атауы не штрихкод (сканерлеуге болады)";
+        search.Style = R<Style>("SearchField"); search.Tag = Lng.T("Атауы не штрихкод (сканерлеуге болады)");
         System.Windows.Automation.AutomationProperties.SetAutomationId(search, "LabelSearch");
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         timer.Tick += (_, _) => { timer.Stop(); LoadFound(); };
@@ -62,9 +62,9 @@ public class LabelWindow : Window
         System.Windows.Automation.AutomationProperties.SetAutomationId(pr, "LabelPrinter");
         pr.Click += (_, _) => { new SettingsWindow(labels: true) { Owner = this }.ShowDialog(); size = Db.Get("label_size", size); foreach (var rb in FindRadios()) rb.IsChecked = (string)rb.Tag == size; Preview(); };
         right.Children.Add(pr);
-        right.Children.Add(Ask.Label("Басылатын жапсырмалар"));
+        right.Children.Add(Ask.Label(Lng.T("Басылатын жапсырмалар")));
         right.Children.Add(new ScrollViewer { Content = picked, Height = Math.Max(120, listH - 190), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(0, 0, 6, 0) });
-        right.Children.Add(Ask.Label("Жапсырма өлшемі, мм", 10));
+        right.Children.Add(Ask.Label(Lng.T("Жапсырма өлшемі, мм"), 10));
         var sizes = new WrapPanel();
         foreach (var z in Label.Sizes)
         {
@@ -79,7 +79,7 @@ public class LabelWindow : Window
             Child = new Border { Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = R<Brush>("Line"), BorderThickness = new Thickness(1), Child = prev } });
         RenderOptions.SetBitmapScalingMode(prev, BitmapScalingMode.HighQuality);
         right.Children.Add(hint);
-        go = Ask.Ok("Басып шығару", Print);
+        go = Ask.Ok(Lng.T("Басып шығару"), Print);
         go.IsDefault = false;
         System.Windows.Automation.AutomationProperties.SetAutomationId(go, "LabelPrint");
         right.Children.Add(go);
@@ -99,7 +99,7 @@ public class LabelWindow : Window
             cats.Children.Add(b);
         }
         void Mark(Button b) { var on = (long)b.Tag == cat; b.Background = on ? R<Brush>("GreenBg") : Brushes.White; b.Foreground = R<Brush>(on ? "GreenInk" : "Ink"); }
-        Chip(0, "Барлығы");
+        Chip(0, Lng.T("Барлығы"));
         foreach (var (id, name, _) in Store.Catalogs()) Chip(id, name);
     }
 
@@ -118,7 +118,7 @@ public class LabelWindow : Window
             b.Click += (_, _) => Add(p);
             found.Children.Add(b);
         }
-        if (list.Count == 0) found.Children.Add(new TextBlock { Text = "Тауар табылмады", Foreground = R<Brush>("Muted"), FontSize = 15, Margin = new Thickness(4, 16, 0, 0) });
+        if (list.Count == 0) found.Children.Add(new TextBlock { Text = Lng.T("Тауар табылмады"), Foreground = R<Brush>("Muted"), FontSize = 15, Margin = new Thickness(4, 16, 0, 0) });
     }
 
     void Add(Product p)
@@ -145,18 +145,18 @@ public class LabelWindow : Window
             }
             row.Children.Add(Sq("IcPlus", () => it.Qty = Math.Min(500, it.Qty + 1)));
             var qty = new Button { Style = R<Style>("Link"), Content = it.Qty.ToString(), FontSize = 18, FontWeight = FontWeights.SemiBold, MinWidth = 40, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 2, 0) };
-            qty.Click += (_, _) => { if (Ask.Number(this, it.Name, "Жапсырма саны (500-ге дейін)", it.Qty.ToString()) is double v) { it.Qty = (int)Math.Max(0, Math.Min(500, v)); if (it.Qty == 0) chosen.Remove(it); last = it; Draw(); } };
+            qty.Click += (_, _) => { if (Ask.Number(this, it.Name, Lng.T("Жапсырма саны (500-ге дейін)"), it.Qty.ToString()) is double v) { it.Qty = (int)Math.Max(0, Math.Min(500, v)); if (it.Qty == 0) chosen.Remove(it); last = it; Draw(); } };
             DockPanel.SetDock(qty, Dock.Right); row.Children.Add(qty);
             row.Children.Add(Sq(it.Qty <= 1 ? "IcTrash" : "IcMinus", () => { if (--it.Qty <= 0) chosen.Remove(it); }));
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             txt.Children.Add(new TextBlock { Text = it.Name, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis });
-            txt.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(it.Code) ? "штрихкоды жоқ" : it.Code, FontSize = 12, Foreground = R<Brush>(string.IsNullOrEmpty(it.Code) ? "Amber" : "Muted") });
+            txt.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(it.Code) ? Lng.T("штрихкоды жоқ") : it.Code, FontSize = 12, Foreground = R<Brush>(string.IsNullOrEmpty(it.Code) ? "Amber" : "Muted") });
             row.Children.Add(txt);
             picked.Children.Add(row);
         }
-        if (chosen.Count == 0) picked.Children.Add(new TextBlock { Text = "Сол жақтан тауарды басыңыз не штрихкодын сканерлеңіз. Әр басқан сайын бір жапсырма қосылады.", Foreground = R<Brush>("Muted"), FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        if (chosen.Count == 0) picked.Children.Add(new TextBlock { Text = Lng.T("Сол жақтан тауарды басыңыз не штрихкодын сканерлеңіз. Әр басқан сайын бір жапсырма қосылады."), Foreground = R<Brush>("Muted"), FontSize = 14, TextWrapping = TextWrapping.Wrap });
         int n = chosen.Sum(x => x.Qty);
-        go.Content = n > 0 ? $"Басып шығару ({n})" : "Басып шығару";
+        go.Content = n > 0 ? Lng.F("Басып шығару ({0})", n) : Lng.T("Басып шығару");
         go.IsEnabled = n > 0;
         Preview();
     }
@@ -164,25 +164,25 @@ public class LabelWindow : Window
     void Preview()
     {
         var it = last != null && chosen.Contains(last) ? last : chosen.LastOrDefault();
-        try { prev.Source = Label.Preview(size, it ?? new LabelItem { Name = "Тауар атауы", Price = 1250, Code = "2000000000015" }); } catch { prev.Source = null; }
+        try { prev.Source = Label.Preview(size, it ?? new LabelItem { Name = Lng.T("Тауар атауы"), Price = 1250, Code = "2000000000015" }); } catch { prev.Source = null; }
         var noCode = chosen.Count(x => string.IsNullOrEmpty(x.Code));
         hint.Foreground = R<Brush>(Label.Printer == "" || noCode > 0 ? "Amber" : "Muted");
-        prText.Text = "Принтер: " + (Label.Printer == "" ? "таңдалмаған" : Label.Printer) + "  ·  баптау";
-        hint.Text = Label.Printer == "" ? "Жапсырма принтері таңдалмаған: жоғарыдағы «Принтер» батырмасын басыңыз."
-            : noCode > 0 ? $"{noCode} тауардың штрихкоды жоқ: сызықсыз басылады. Штрихкодты админ панельде жасауға болады (Тауарлар → Штрихкоды жоқтарға жасау)."
-            : "Принтер: " + Label.Printer;
+        prText.Text = Lng.T("Принтер: ") + (Label.Printer == "" ? Lng.T("таңдалмаған") : Label.Printer) + Lng.T("  ·  баптау");
+        hint.Text = Label.Printer == "" ? Lng.T("Жапсырма принтері таңдалмаған: жоғарыдағы «Принтер» батырмасын басыңыз.")
+            : noCode > 0 ? Lng.F("{0} тауардың штрихкоды жоқ: сызықсыз басылады. Штрихкодты админ панельде жасауға болады (Тауарлар → Штрихкоды жоқтарға жасау).", noCode)
+            : Lng.T("Принтер: ") + Label.Printer;
     }
 
     void Print()
     {
-        if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған: «Принтер» батырмасын басыңыз"); return; }
+        if (Label.Printer == "") { Ask.Toast(this, Lng.T("Жапсырма принтері таңдалмаған: «Принтер» батырмасын басыңыз")); return; }
         var list = chosen.Select(x => new LabelItem { ProductId = x.ProductId, Name = x.Name, Price = x.Price, Unit = x.Unit, Code = x.Code, Article = x.Article, Qty = x.Qty }).ToList();
         int n = list.Sum(x => x.Qty);
         go.IsEnabled = false;
         Receipt.Bg(() => Label.Print(list), err => Dispatcher.BeginInvoke(() =>
         {
             go.IsEnabled = chosen.Count > 0;
-            Ask.Toast(this, err == null ? $"Принтерге жіберілді: {n} жапсырма" : "Басылмады: " + err);
+            Ask.Toast(this, err == null ? Lng.F("Принтерге жіберілді: {0} жапсырма", n) : Lng.T("Басылмады: ") + err);
         }));
     }
 }

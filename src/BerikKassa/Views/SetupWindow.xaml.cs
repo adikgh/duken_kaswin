@@ -20,13 +20,13 @@ public partial class SetupWindow : Window
 
     async void Go_Click(object sender, RoutedEventArgs e)
     {
-        Err.Text = ""; Go.IsEnabled = false; Go.Content = "Қосылуда…";
+        Err.Text = ""; Go.IsEnabled = false; Go.Content = Lng.T("Қосылуда…");
         try
         {
             long branch = Branch.SelectedItem is Br b ? b.Id : 0;
             await SyncService.Login(Server.Text, Code.Text, DevName.Text, branch);
             Data.Db.Set("device_name", DevName.Text.Trim());
-            Go.Content = "Тауарлар жүктелуде…";
+            Go.Content = Lng.T("Тауарлар жүктелуде…");
             await SyncService.Pull();
             DialogResult = true;
         }
@@ -34,10 +34,10 @@ public partial class SetupWindow : Window
         {
             Branch.ItemsSource = list.Select(x => new Br((long)double.Parse(x!["id"]!.ToString()), x["name"]!.ToString())).ToList();
             BranchBox.Visibility = Visibility.Visible;
-            Err.Text = "Точканы таңдаңыз";
+            Err.Text = Lng.T("Точканы таңдаңыз");
         }
         catch (ApiError ex) { Err.Text = ex.Human; }
-        catch (Exception ex) { Err.Text = "Серверге қосылмады: " + ex.Message; }
-        finally { Go.IsEnabled = true; if (Go.Content is string s && s != "Қосу") Go.Content = "Қосу"; }
+        catch (Exception ex) { Err.Text = Lng.T("Серверге қосылмады: ") + ex.Message; }
+        finally { Go.IsEnabled = true; if (Go.Content is string s && s != Lng.T("Қосу")) Go.Content = Lng.T("Қосу"); }
     }
 }

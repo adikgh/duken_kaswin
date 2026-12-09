@@ -18,7 +18,7 @@ public static class NewProduct
     public static Product? Show(Window owner, long catId, string? barcode = null)
     {
         var cats = Store.Catalogs();
-        if (cats.Count == 0) { Ask.Toast(owner, "Санат жоқ: алдымен синхрондаңыз"); return null; }
+        if (cats.Count == 0) { Ask.Toast(owner, Lng.T("Санат жоқ: алдымен синхрондаңыз")); return null; }
         if (!cats.Any(c => c.Id == catId)) catId = cats[0].Id;
 
         var name = new TextBox { Style = R<Style>("FormField") };
@@ -30,7 +30,7 @@ public static class NewProduct
         System.Windows.Automation.AutomationProperties.SetAutomationId(code, "NpCode");
 
         var units = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, -8, 0) };
-        foreach (var (k, t) in new[] { ("", "Дана"), ("kg", "Кг"), ("l", "Литр"), ("m", "Метр") })
+        foreach (var (k, t) in new[] { ("", Lng.T("Дана")), ("kg", Lng.T("Кг")), ("l", Lng.T("Литр")), ("m", Lng.T("Метр")) })
             units.Children.Add(new RadioButton { Style = R<Style>("Seg"), Padding = new Thickness(4, 0, 4, 0), GroupName = "npu", Tag = k, Content = t, IsChecked = k == "" });
 
         var catBtn = new Button { Style = R<Style>("GrayBtn"), Height = 56, HorizontalContentAlignment = HorizontalAlignment.Left };
@@ -39,28 +39,28 @@ public static class NewProduct
 
         var err = new TextBlock { Foreground = R<System.Windows.Media.Brush>("Red"), FontSize = 14, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
         var body = new StackPanel();
-        body.Children.Add(Ask.Label("Атауы"));
+        body.Children.Add(Ask.Label(Lng.T("Атауы")));
         body.Children.Add(name);
-        body.Children.Add(Ask.Label("Бағасы, ₸", 14));
+        body.Children.Add(Ask.Label(Lng.T("Бағасы, ₸"), 14));
         body.Children.Add(price);
-        body.Children.Add(Ask.Label("Өлшем бірлігі", 14));
+        body.Children.Add(Ask.Label(Lng.T("Өлшем бірлігі"), 14));
         body.Children.Add(units);
-        body.Children.Add(Ask.Label("Санаты", 6));
+        body.Children.Add(Ask.Label(Lng.T("Санаты"), 6));
         body.Children.Add(catBtn);
-        body.Children.Add(Ask.Label("Штрихкод: сканерлеңіз не бос қалдырыңыз, касса өзі жасайды", 14));
+        body.Children.Add(Ask.Label(Lng.T("Штрихкод: сканерлеңіз не бос қалдырыңыз, касса өзі жасайды"), 14));
         body.Children.Add(code);
         body.Children.Add(err);
 
         Window w = null!;
         Product? result = null;
         Button ok = null!;
-        ok = Ask.Ok("Қосу және себетке салу", async () =>
+        ok = Ask.Ok(Lng.T("Қосу және себетке салу"), async () =>
         {
             err.Text = "";
             var n = System.Text.RegularExpressions.Regex.Replace(name.Text.Trim(), @"\s+", " ");
             long p = Money.Parse(price.Text);
-            if (n.Length < 2) { err.Text = "Атауын жазыңыз"; name.Focus(); return; }
-            if (p <= 0 || p > 100000000) { err.Text = "Бағасын жазыңыз"; price.Focus(); return; }
+            if (n.Length < 2) { err.Text = Lng.T("Атауын жазыңыз"); name.Focus(); return; }
+            if (p <= 0 || p > 100000000) { err.Text = Lng.T("Бағасын жазыңыз"); price.Focus(); return; }
             var unit = units.Children.OfType<RadioButton>().First(r => r.IsChecked == true).Tag as string ?? "";
             var bc = code.Text.Trim();
             ok.IsEnabled = false;
@@ -73,26 +73,26 @@ public static class NewProduct
             catch (ApiError ex) when (ex.Code == "dup_barcode")
             {
                 var ex2 = ex.Body?["product"];
-                if (ex2 != null && Ask.Confirm(w, "Штрихкод бұрыннан бар", "Бұл штрихкод «" + ex2["name_kz"] + "» тауарында тұр.\nСол тауарды себетке саласыз ба?", "Иә, себетке"))
+                if (ex2 != null && Ask.Confirm(w, Lng.T("Штрихкод бұрыннан бар"), Lng.T("Бұл штрихкод «") + ex2["name_kz"] + Lng.T("» тауарында тұр.\nСол тауарды себетке саласыз ба?"), Lng.T("Иә, себетке")))
                 { result = Save(ex2, bc); w.DialogResult = true; }
-                else err.Text = "Бұл штрихкод басқа тауарда тұр";
+                else err.Text = Lng.T("Бұл штрихкод басқа тауарда тұр");
             }
             catch (ApiError ex)
             {
                 err.Text = ex.Code switch
                 {
-                    "name" => "Атауы қате", "price" => "Бағасы қате", "unit" => "Өлшем бірлігі қате", "catalog" => "Санат табылмады: синхрондаңыз",
-                    "barcode" => "Штрихкод қате", "too_many" => "Тым жиі: бір минуттан кейін қайталаңыз", _ => ex.Human,
+                    "name" => Lng.T("Атауы қате"), "price" => Lng.T("Бағасы қате"), "unit" => Lng.T("Өлшем бірлігі қате"), "catalog" => Lng.T("Санат табылмады: синхрондаңыз"),
+                    "barcode" => Lng.T("Штрихкод қате"), "too_many" => Lng.T("Тым жиі: бір минуттан кейін қайталаңыз"), _ => ex.Human,
                 };
             }
-            catch { err.Text = "Желі жоқ: жаңа тауар тек интернет бар кезде қосылады"; }
+            catch { err.Text = Lng.T("Желі жоқ: жаңа тауар тек интернет бар кезде қосылады"); }
             finally { ok.IsEnabled = true; }
         });
         body.Children.Add(ok);
-        w = Ask.Shell(owner, "Жаңа тауар", body, 460);
+        w = Ask.Shell(owner, Lng.T("Жаңа тауар"), body, 460);
         catBtn.Click += (_, _) =>
         {
-            var i = Ask.Choose(w, "Санат", cats.Select(c => c.Name).ToList(), "Таңдау");
+            var i = Ask.Choose(w, Lng.T("Санат"), cats.Select(c => c.Name).ToList(), Lng.T("Таңдау"));
             if (i >= 0) { catId = cats[i].Id; CatText(); }
         };
         w.Loaded += (_, _) => name.Focus();

@@ -65,7 +65,7 @@ public class SalesPage : UserControl
         var table = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), BorderBrush = Line, BorderThickness = new Thickness(1), ClipToBounds = true };
         var tdock = new DockPanel();
         var th = RowGrid(); th.Background = Soft; th.MinHeight = 40;
-        string[] hs = ["№", "Күні", "Кассир", "Клиент", "Төлем", "Саны", "Сома", "Күйі", ""];
+        string[] hs = ["№", Lng.T("Күні"), Lng.T("Кассир"), Lng.T("Клиент"), Lng.T("Төлем"), Lng.T("Саны"), Lng.T("Сома"), Lng.T("Күйі"), ""];
         for (int i = 0; i < hs.Length; i++)
         {
             var t = new TextBlock { Text = hs[i], FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = Cell(i) };
@@ -98,23 +98,23 @@ public class SalesPage : UserControl
         if (rows.Count == 1) { _ = Open(rows[0], (Grid)body.Children[0], null); return; }
         if (rows.Count > 0) return;
         // Ескі не басқа кассаның чегі: серверден код бойынша (бүкіл компания)
-        info.Text = "Серверден ізделуде…";
+        info.Text = Lng.T("Серверден ізделуде…");
         try
         {
             var j = await Api.Call("order.php", new { api = 3, rcode = code });
-            if (j["order"] == null) { info.Text = "Чек табылмады: " + RCode.Short(code); return; }
-            info.Text = "Серверден табылды";
+            if (j["order"] == null) { info.Text = Lng.T("Чек табылмады: ") + RCode.Short(code); return; }
+            info.Text = Lng.T("Серверден табылды");
             ShowDrawer(Orders.FromServer(j));
         }
-        catch (ApiError ex) { info.Text = ex.Status == 404 ? "Чек табылмады: " + RCode.Short(code) : ex.Human; }
-        catch { info.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
+        catch (ApiError ex) { info.Text = ex.Status == 404 ? Lng.T("Чек табылмады: ") + RCode.Short(code) : ex.Human; }
+        catch { info.Text = Lng.T("Желі жоқ: серверден іздеу мүмкін емес"); }
     }
 
     public async void Refresh()
     {
         {
             HideDrawer(); Load(); q.Focus();
-            if (await Orders.LoadServer()) Load(); else info.Text += " · желі жоқ: тек осы касса";
+            if (await Orders.LoadServer()) Load(); else info.Text += Lng.T(" · желі жоқ: тек осы касса");
 #if DEBUG
             if (Environment.GetEnvironmentVariable("BERIK_CAL") == "1") dates.Open();
             if (int.TryParse(Environment.GetEnvironmentVariable("BERIK_ROW"), out var ri) && ri < rows.Count) _ = Open(rows[ri], (Grid)body.Children[ri], null);
@@ -130,13 +130,13 @@ public class SalesPage : UserControl
         dates.Changed += Load;
         bar.Children.Add(Box(dates));
 
-        retTg = Toggle("IcUndo", "Қайтарулар", () => { fRet = !fRet; Load(); });
-        debtTg = Toggle("IcDebt", "Қарыз", () => { fDebt = !fDebt; Load(); });
+        retTg = Toggle("IcUndo", Lng.T("Қайтарулар"), () => { fRet = !fRet; Load(); });
+        debtTg = Toggle("IcDebt", Lng.T("Қарыз"), () => { fDebt = !fDebt; Load(); });
         bar.Children.Add(retTg); bar.Children.Add(debtTg);
 
         // Төлем түрі: белгілер
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (k, ic, tip) in new[] { ("", "IcGrid", "Барлығы"), ("cash", "IcCash", "Қолма-қол"), ("qr", "IcQr", "Kaspi QR"), ("transfer", "IcCard", "Карта"), ("mixed", "IcLayers", "Аралас") })
+        foreach (var (k, ic, tip) in new[] { ("", "IcGrid", Lng.T("Барлығы")), ("cash", "IcCash", Lng.T("Қолма-қол")), ("qr", "IcQr", "Kaspi QR"), ("transfer", "IcCard", Lng.T("Карта")), ("mixed", "IcLayers", Lng.T("Аралас")) })
         {
             var key = k;
             var b = Sq(ic, () => { fPm = key; Load(); }); b.ToolTip = tip;
@@ -152,16 +152,16 @@ public class SalesPage : UserControl
         cashBtn.MouseLeftButtonUp += (_, _) =>
         {
             var ids = cashiers.OrderBy(x => x.Value).ToList();
-            var pick = Ask.Choose(owner, "Кассир", new[] { "Барлығы" }.Concat(ids.Select(x => x.Value)).ToList(), "Таңдау");
+            var pick = Ask.Choose(owner, Lng.T("Кассир"), new[] { Lng.T("Барлығы") }.Concat(ids.Select(x => x.Value)).ToList(), Lng.T("Таңдау"));
             if (pick < 0) return;
             fCashier = pick == 0 ? 0 : ids[pick - 1].Key; Load();
         };
         bar.Children.Add(cashBtn);
 
-        resetBtn = Toggle("IcClose", "Тазалау", () => { dates.Set(Today, Today); fRet = fDebt = false; fPm = ""; fCashier = 0; q.Text = ""; Load(); });
+        resetBtn = Toggle("IcClose", Lng.T("Тазалау"), () => { dates.Set(Today, Today); fRet = fDebt = false; fPm = ""; fCashier = 0; q.Text = ""; Load(); });
         bar.Children.Add(resetBtn);
 
-        q.Style = R<Style>("SearchField"); q.Tag = "Чек, телефон"; q.Width = 280; q.Height = 52; q.Background = Brushes.White;
+        q.Style = R<Style>("SearchField"); q.Tag = Lng.T("Чек, телефон"); q.Width = 280; q.Height = 52; q.Background = Brushes.White;
         q.TextChanged += (_, _) => Load();
         q.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = Find(); };
         bar.Children.Add(q);
@@ -259,12 +259,12 @@ public class SalesPage : UserControl
         dates.Opacity = searching ? .5 : 1;
         Paint(retTg!, fRet, false); Paint(debtTg!, fDebt, true);
         foreach (var (b, k) in seg) { var on = k == fPm; b.Tag = on ? "on" : null; b.Background = on ? ActBg : Brushes.Transparent; ((Path)((Viewbox)b.Child).Child).Stroke = on ? B("#0C8F59") : B("#545A56"); }
-        cashText.Text = fCashier == 0 ? "Кассир: барлығы" : cashiers.TryGetValue(fCashier, out var cn) ? cn : "Кассир";
+        cashText.Text = fCashier == 0 ? Lng.T("Кассир: барлығы") : cashiers.TryGetValue(fCashier, out var cn) ? cn : Lng.T("Кассир");
         resetBtn!.Visibility = fRet || fDebt || fPm != "" || fCashier != 0 || searching || !dates.IsToday ? Visibility.Visible : Visibility.Collapsed;
         Dispatcher.BeginInvoke(PushSearch, System.Windows.Threading.DispatcherPriority.Loaded);
 
         info.Inlines.Clear();
-        info.Inlines.Add(new System.Windows.Documents.Run((searching ? "Табылды: " : "") + rows.Count + " чек · ") { Foreground = Muted });
+        info.Inlines.Add(new System.Windows.Documents.Run((searching ? Lng.T("Табылды: ") : "") + rows.Count + Lng.T(" чек · ")) { Foreground = Muted });
         info.Inlines.Add(new System.Windows.Documents.Run(Money.Fmt(rows.Sum(r => r.Total - r.Returned))) { FontWeight = FontWeights.SemiBold });
 
         body.Children.Clear(); curRow = null;
@@ -272,9 +272,9 @@ public class SalesPage : UserControl
         if (rows.Count == 0)
         {
             var empty = new StackPanel { Margin = new Thickness(0, 60, 0, 60), HorizontalAlignment = HorizontalAlignment.Center };
-            empty.Children.Add(new TextBlock { Text = searching ? "Табылмады" : "Бұл күні сатылым жоқ", FontSize = 16, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Center });
+            empty.Children.Add(new TextBlock { Text = searching ? Lng.T("Табылмады") : Lng.T("Бұл күні сатылым жоқ"), FontSize = 16, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Center });
             if (searching && q.Text.Trim().All(char.IsDigit))
-                empty.Children.Add(new TextBlock { Text = "Enter — серверден іздеу (" + dates.To.ToString("dd.MM") + ")", FontSize = 14, Foreground = B("#08794B"), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                empty.Children.Add(new TextBlock { Text = Lng.T("Enter — серверден іздеу (") + dates.To.ToString("dd.MM") + ")", FontSize = 14, Foreground = B("#08794B"), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
             body.Children.Add(empty);
         }
     }
@@ -304,14 +304,14 @@ public class SalesPage : UserControl
         var sum = T(Money.Fmt(r.Total), 6, null, true); sum.HorizontalAlignment = HorizontalAlignment.Right; Add(6, sum);
 
         var st = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = Cell(7) };
-        st.Children.Add(r.State == 2 ? Badge("Қайтарылды", "#FDECEA", "#B42318") : r.State == 1 ? Badge("Жартылай қайтарылды", "#FFF1E6", "#C2410C") : Badge("Сатылды", "#E7F6EE", "#0C7A4B"));
-        if (r.Queued) { var qb = Badge("кезекте", "#EEF0EE", "#545A56"); qb.Margin = new Thickness(6, 0, 0, 0); qb.ToolTip = "Серверге әлі жіберілмеген"; st.Children.Add(qb); }
+        st.Children.Add(r.State == 2 ? Badge(Lng.T("Қайтарылды"), "#FDECEA", "#B42318") : r.State == 1 ? Badge(Lng.T("Жартылай қайтарылды"), "#FFF1E6", "#C2410C") : Badge(Lng.T("Сатылды"), "#E7F6EE", "#0C7A4B"));
+        if (r.Queued) { var qb = Badge(Lng.T("кезекте"), "#EEF0EE", "#545A56"); qb.Margin = new Thickness(6, 0, 0, 0); qb.ToolTip = Lng.T("Серверге әлі жіберілмеген"); st.Children.Add(qb); }
         Add(7, st);
 
         var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
-        var pr = Act("IcPrint", "Чекті басу", () => Print(r.Uuid, r.Remote));
+        var pr = Act("IcPrint", Lng.T("Чекті басу"), () => Print(r.Uuid, r.Remote));
         acts.Children.Add(pr);
-        if (r.State < 2) acts.Children.Add(Act("IcUndo", "Қайтару", () => _ = Open(r, g, mark)));
+        if (r.State < 2) acts.Children.Add(Act("IcUndo", Lng.T("Қайтару"), () => _ = Open(r, g, mark)));
         Add(8, acts);
 
         g.MouseEnter += (_, _) => { if (curRow != g) g.Background = B("#FAFBFA"); };
@@ -357,34 +357,34 @@ public class SalesPage : UserControl
         if (rows.Count == 0 && (RCode.Ok(s) || System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d{2}-\d{1,4}$")))
         {
             if (RCode.Ok(s)) { OpenCode(s); return; }
-            info.Text = "Серверден ізделуде…";
+            info.Text = Lng.T("Серверден ізделуде…");
             try
             {
                 var j = await Api.Call("order.php", new { api = 3, rcode = s.Substring(0, 3) + s.Substring(3).PadLeft(4, '0'), date = dates.To.ToString("yyyy-MM-dd") });
-                if (j["order"] == null) { info.Text = "Серверде табылмады"; return; }
-                info.Text = "Серверден табылды"; ShowDrawer(Orders.FromServer(j));
+                if (j["order"] == null) { info.Text = Lng.T("Серверде табылмады"); return; }
+                info.Text = Lng.T("Серверден табылды"); ShowDrawer(Orders.FromServer(j));
             }
-            catch (ApiError ex) { info.Text = ex.Status == 404 ? "Серверде табылмады" : ex.Human; }
-            catch { info.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
+            catch (ApiError ex) { info.Text = ex.Status == 404 ? Lng.T("Серверде табылмады") : ex.Human; }
+            catch { info.Text = Lng.T("Желі жоқ: серверден іздеу мүмкін емес"); }
             return;
         }
         if (rows.Count > 0 || s == "" || !s.All(char.IsDigit)) { if (rows.Count == 1) _ = Open(rows[0], (Grid)body.Children[0], null); return; }
-        info.Text = "Серверден ізделуде…";
+        info.Text = Lng.T("Серверден ізделуде…");
         try
         {
             var j = await Api.Call("order.php", new { api = 3, number = long.Parse(s), date = dates.To.ToString("yyyy-MM-dd") });
             if (j["order"] == null && j["many"] is System.Text.Json.Nodes.JsonArray many)
             {
-                var pick = Ask.Choose(owner, "Бірнеше чек табылды", many.Select(m => $"№ {m!["number"]} · {m["ins_dt"]} · {Money.Fmt(Money.Parse(m["total"]?.ToString()))}").ToList());
+                var pick = Ask.Choose(owner, Lng.T("Бірнеше чек табылды"), many.Select(m => $"№ {m!["number"]} · {m["ins_dt"]} · {Money.Fmt(Money.Parse(m["total"]?.ToString()))}").ToList());
                 if (pick < 0) return;
                 j = await Api.Call("order.php", new { api = 3, uuid = many[pick]!["uuid"]!.ToString() });
             }
-            if (j["order"] == null) { info.Text = "Серверде табылмады"; return; }
-            info.Text = "Серверден табылды";
+            if (j["order"] == null) { info.Text = Lng.T("Серверде табылмады"); return; }
+            info.Text = Lng.T("Серверден табылды");
             ShowDrawer(Orders.FromServer(j));
         }
         catch (ApiError ex) { info.Text = ex.Human; }
-        catch { info.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
+        catch { info.Text = Lng.T("Желі жоқ: серверден іздеу мүмкін емес"); }
     }
 
     // ---------- Оң жақ панель (чек) ----------
@@ -398,7 +398,7 @@ public class SalesPage : UserControl
         DockPanel.SetDock(close, Dock.Right); top.Children.Add(close); top.Children.Add(dTitle);
         var topB = new Border { BorderBrush = B("#EEF0EE"), BorderThickness = new Thickness(0, 0, 0, 1), Child = top };
 
-        dPrint.Style = R<Style>("GrayBtn"); dPrint.Height = 56; dPrint.Content = IcText("IcPrint", "Чекті басу");
+        dPrint.Style = R<Style>("GrayBtn"); dPrint.Height = 56; dPrint.Content = IcText("IcPrint", Lng.T("Чекті басу"));
         dPrint.Click += (_, _) => { if (cur != null) Print(cur.Uuid, cur.Remote); };
         dRet.Style = R<Style>("DangerBtn"); dRet.Height = 56; dRet.Content = dRetText;
         dRet.Click += (_, _) => Return();
@@ -427,11 +427,11 @@ public class SalesPage : UserControl
         try
         {
             var j = await Api.Call("order.php", new { api = 3, uuid = r.Uuid });
-            if (j["order"] == null) { Ask.Toast(owner, "Серверде табылмады"); return; }
+            if (j["order"] == null) { Ask.Toast(owner, Lng.T("Серверде табылмады")); return; }
             ShowDrawer(Orders.FromServer(j));
         }
         catch (ApiError ex) { Ask.Toast(owner, ex.Human); }
-        catch { Ask.Toast(owner, "Желі жоқ"); }
+        catch { Ask.Toast(owner, Lng.T("Желі жоқ")); }
     }
 
     void HideDrawer()
@@ -448,14 +448,14 @@ public class SalesPage : UserControl
         var d = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
         d.Children.Add(new TextBlock { Text = Dmy(o.Dt) + " " + o.Time, FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
         bool part = o.Lines.Any(l => l.Returned > 0) || o.ReturnedSum > 0;
-        d.Children.Add(o.FullyReturned ? Badge("Қайтарылды", "#FDECEA", "#B42318") : part ? Badge("Жартылай қайтарылды", "#FFF1E6", "#C2410C") : Badge("Сатылды", "#E7F6EE", "#0C7A4B"));
-        if (o.Remote) { var sb = Badge("сервер", "#EEF0EE", "#545A56"); sb.Margin = new Thickness(6, 0, 0, 0); d.Children.Add(sb); }
+        d.Children.Add(o.FullyReturned ? Badge(Lng.T("Қайтарылды"), "#FDECEA", "#B42318") : part ? Badge(Lng.T("Жартылай қайтарылды"), "#FFF1E6", "#C2410C") : Badge(Lng.T("Сатылды"), "#E7F6EE", "#0C7A4B"));
+        if (o.Remote) { var sb = Badge(Lng.T("сервер"), "#EEF0EE", "#545A56"); sb.Margin = new Thickness(6, 0, 0, 0); d.Children.Add(sb); }
         dBody.Children.Add(d);
 
         // Кассир · Клиент · Төлем
         var cards = new UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 18) };
         var client = (o.ClientName is { Length: > 0 } cn ? cn + "\n" : "") + (string.IsNullOrEmpty(o.Phone) ? "—" : Phone(o.Phone!));
-        foreach (var (k, v) in new[] { ("Кассир", cashiers.TryGetValue(o.UserId, out var nm) ? nm : "—"), ("Клиент", client), ("Төлем", PayName(o)) })
+        foreach (var (k, v) in new[] { (Lng.T("Кассир"), cashiers.TryGetValue(o.UserId, out var nm) ? nm : "—"), (Lng.T("Клиент"), client), (Lng.T("Төлем"), PayName(o)) })
             cards.Children.Add(new Border
             {
                 Background = Soft, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(4, 0, 4, 0),
@@ -464,7 +464,7 @@ public class SalesPage : UserControl
         dBody.Children.Add(cards);
 
         // Чек жолдары
-        dBody.Children.Add(new TextBlock { Text = "Чек", FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) });
+        dBody.Children.Add(new TextBlock { Text = Lng.T("Чек"), FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) });
         dBody.Children.Add(new Border { Height = 1, Background = B("#E6E8E4") });
         foreach (var l in o.Lines)
         {
@@ -483,8 +483,8 @@ public class SalesPage : UserControl
             var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 10, 8) };
             left.Children.Add(new TextBlock { Text = l.Name, FontSize = 15, TextWrapping = TextWrapping.Wrap });
             var sub = new TextBlock { FontSize = 12, Foreground = Muted, Margin = new Thickness(0, 2, 0, 0) };
-            sub.Inlines.Add(new System.Windows.Documents.Run((l.Weight is double w ? w.ToString("0.###") + " " + (l.UnitName ?? "кг") : l.Qty.ToString("0.###")) + " × " + Money.Fmt(l.Weight is double w2 && w2 > 0 ? (long)Math.Round(l.Sum / w2) : l.Unit)));
-            if (l.Returned > 0) sub.Inlines.Add(new System.Windows.Documents.Run("  · қайтарылды " + l.Returned.ToString("0.###")) { Foreground = B("#B42318") });
+            sub.Inlines.Add(new System.Windows.Documents.Run((l.Weight is double w ? w.ToString("0.###") + " " + (l.UnitName ?? Lng.T("кг")) : l.Qty.ToString("0.###")) + " × " + Money.Fmt(l.Weight is double w2 && w2 > 0 ? (long)Math.Round(l.Sum / w2) : l.Unit)));
+            if (l.Returned > 0) sub.Inlines.Add(new System.Windows.Documents.Run(Lng.T("  · қайтарылды ") + l.Returned.ToString("0.###")) { Foreground = B("#B42318") });
             left.Children.Add(sub);
             Grid.SetColumn(left, 1); g.Children.Add(left);
             var s = new TextBlock { Text = Money.Fmt(l.Sum), FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
@@ -504,41 +504,41 @@ public class SalesPage : UserControl
             dp.Children.Add(new TextBlock { Text = (sub ? "· " : "") + k, FontSize = sub ? 13 : 15, Foreground = sub ? Muted : B("#545A56"), Margin = new Thickness(sub ? 12 : 0, 0, 0, 0) });
             sums.Children.Add(dp);
         }
-        SumRow("Сома", o.Total + o.Discount);
-        if (o.Discount > 0) SumRow("Жеңілдік", -o.Discount, false, "#B42318");
+        SumRow(Lng.T("Сома"), o.Total + o.Discount);
+        if (o.Discount > 0) SumRow(Lng.T("Жеңілдік"), -o.Discount, false, "#B42318");
         var paid = o.Cash + o.Qr + o.Card;
-        SumRow("Төленді", paid);
-        if (o.Cash > 0 && (o.Qr > 0 || o.Card > 0 || o.Debt > 0)) SumRow("Қолма-қол", o.Cash, true);
+        SumRow(Lng.T("Төленді"), paid);
+        if (o.Cash > 0 && (o.Qr > 0 || o.Card > 0 || o.Debt > 0)) SumRow(Lng.T("Қолма-қол"), o.Cash, true);
         if (o.Qr > 0 && (o.Cash > 0 || o.Card > 0 || o.Debt > 0)) SumRow("Kaspi QR", o.Qr, true);
-        if (o.Card > 0 && (o.Cash > 0 || o.Qr > 0 || o.Debt > 0)) SumRow("Карта", o.Card, true);
-        if (o.Debt > 0) SumRow("Қарызға", o.Debt, true);
-        if (o.ReturnedSum > 0) SumRow("Қайтарылды", -o.ReturnedSum);
+        if (o.Card > 0 && (o.Cash > 0 || o.Qr > 0 || o.Debt > 0)) SumRow(Lng.T("Карта"), o.Card, true);
+        if (o.Debt > 0) SumRow(Lng.T("Қарызға"), o.Debt, true);
+        if (o.ReturnedSum > 0) SumRow(Lng.T("Қайтарылды"), -o.ReturnedSum);
         sums.Children.Add(new Border { Height = 1, Background = B("#E6E8E4"), Margin = new Thickness(0, 8, 0, 8) });
         var net = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
         var nv = new TextBlock { Text = Money.Fmt(o.Total - o.ReturnedSum), FontSize = 22, FontWeight = FontWeights.Bold };
         DockPanel.SetDock(nv, Dock.Right); net.Children.Add(nv);
-        net.Children.Add(new TextBlock { Text = "Таза", FontSize = 17, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        net.Children.Add(new TextBlock { Text = Lng.T("Таза"), FontSize = 17, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
         sums.Children.Add(net);
         dBody.Children.Add(new Border { Background = B("#FAFBFA"), BorderBrush = B("#E3E6E2"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 8, 16, 10), Margin = new Thickness(0, 16, 0, 12), Child = sums });
 
         if (o.Debt > 0)
         {
             var t = new TextBlock { FontSize = 14, Foreground = B("#B45309"), TextWrapping = TextWrapping.Wrap };
-            t.Inlines.Add(new System.Windows.Documents.Run("Қарызға берілген сома: ")); t.Inlines.Add(new System.Windows.Documents.Run(Money.Fmt(o.Debt)) { FontWeight = FontWeights.Bold });
-            if (o.DebtRest > 0 && o.DebtRest != o.Debt) { t.Inlines.Add(new System.Windows.Documents.Run(" · қалдығы ")); t.Inlines.Add(new System.Windows.Documents.Run(Money.Fmt(o.DebtRest)) { FontWeight = FontWeights.Bold }); }
+            t.Inlines.Add(new System.Windows.Documents.Run(Lng.T("Қарызға берілген сома: "))); t.Inlines.Add(new System.Windows.Documents.Run(Money.Fmt(o.Debt)) { FontWeight = FontWeights.Bold });
+            if (o.DebtRest > 0 && o.DebtRest != o.Debt) { t.Inlines.Add(new System.Windows.Documents.Run(Lng.T(" · қалдығы "))); t.Inlines.Add(new System.Windows.Documents.Run(Money.Fmt(o.DebtRest)) { FontWeight = FontWeights.Bold }); }
             dBody.Children.Add(new Border { Background = B("#FFF4E5"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 16), Child = t });
         }
 
         if (o.Returns.Count > 0)
         {
-            dBody.Children.Add(new TextBlock { Text = "Қайтарулар", FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 8) });
+            dBody.Children.Add(new TextBlock { Text = Lng.T("Қайтарулар"), FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 4, 0, 8) });
             foreach (var r in o.Returns)
             {
                 var top = new DockPanel();
                 var tv = new TextBlock { Text = "−" + Money.Fmt(r.Total), FontWeight = FontWeights.Bold, Foreground = B("#B42318") };
                 DockPanel.SetDock(tv, Dock.Right); top.Children.Add(tv);
                 var tl = new TextBlock();
-                tl.Inlines.Add(new System.Windows.Documents.Run(r.Number > 0 ? "№" + r.Number : "Кезекте") { FontWeight = FontWeights.Bold });
+                tl.Inlines.Add(new System.Windows.Documents.Run(r.Number > 0 ? "№" + r.Number : Lng.T("Кезекте")) { FontWeight = FontWeights.Bold });
                 tl.Inlines.Add(new System.Windows.Documents.Run("  " + Dmy(r.Dt) + " " + (r.Dt.Length >= 16 ? r.Dt.Substring(11, 5) : "")) { Foreground = Muted });
                 top.Children.Add(tl);
                 dBody.Children.Add(new Border
@@ -560,9 +560,9 @@ public class SalesPage : UserControl
     static string PayName(OrderView o)
     {
         var n = new[] { o.Cash, o.Qr, o.Card }.Count(x => x > 0);
-        if (n == 0 && o.Debt > 0) return "Қарыз";
-        var s = n > 1 ? "Аралас" : o.Qr > 0 ? "Kaspi QR" : o.Card > 0 ? "Карта" : "Қолма-қол";
-        return o.Debt > 0 ? s + " + қарыз" : s;
+        if (n == 0 && o.Debt > 0) return Lng.T("Қарыз");
+        var s = n > 1 ? Lng.T("Аралас") : o.Qr > 0 ? "Kaspi QR" : o.Card > 0 ? Lng.T("Карта") : Lng.T("Қолма-қол");
+        return o.Debt > 0 ? s + Lng.T(" + қарыз") : s;
     }
 
     List<(OrderLine line, double qty)> Picked() => checks.Where(c => c.IsChecked == true).Select(c => (OrderLine)c.Tag).Select(l => (l, l.Left)).ToList();
@@ -571,14 +571,14 @@ public class SalesPage : UserControl
     {
         if (cur == null) return;
         var p = Picked();
-        dRetText.Text = cur.FullyReturned ? "Қайтарылған" : p.Count == 0 ? "Бас тарту (толық чек)" : $"Қайтару · {Money.Fmt(p.Sum(x => (long)Math.Round(x.line.Unit * x.qty)))}";
+        dRetText.Text = cur.FullyReturned ? Lng.T("Қайтарылған") : p.Count == 0 ? Lng.T("Бас тарту (толық чек)") : Lng.F("Қайтару · {0}", Money.Fmt(p.Sum(x => (long)Math.Round(x.line.Unit * x.qty))));
     }
 
     void Print(string uuid, bool remote)
     {
-        if (remote) { Ask.Toast(owner, "Бұл чек басқа кассада не веб-кассада сатылған"); return; }
-        if (Receipt.Printer == "") { Ask.Toast(owner, "Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        Receipt.Bg(() => Receipt.PrintSale(uuid, false), err => Dispatcher.BeginInvoke(() => Ask.Toast(owner, err == null ? "Чек басылды" : "Чек басылмады: " + err)));
+        if (remote) { Ask.Toast(owner, Lng.T("Бұл чек басқа кассада не веб-кассада сатылған")); return; }
+        if (Receipt.Printer == "") { Ask.Toast(owner, Lng.T("Принтер таңдалмаған: Мәзір → Баптаулар")); return; }
+        Receipt.Bg(() => Receipt.PrintSale(uuid, false), err => Dispatcher.BeginInvoke(() => Ask.Toast(owner, err == null ? Lng.T("Чек басылды") : Lng.T("Чек басылмады: ") + err)));
     }
 
     void Return()
@@ -589,17 +589,17 @@ public class SalesPage : UserControl
         if (full) items = cur.Lines.Where(l => l.Left > 0).Select(l => (l, l.Left)).ToList();
         if (items.Count == 0) return;
         var sh = Store.OpenShift();
-        if (sh == null) { Ask.Toast(owner, "Алдымен сменаны ашыңыз"); return; }
+        if (sh == null) { Ask.Toast(owner, Lng.T("Алдымен сменаны ашыңыз")); return; }
         long total = items.Sum(x => (long)Math.Round(x.line.Unit * x.qty));
         long debtOff = Math.Min(total, cur.DebtRest), money = total - debtOff;
-        var how = cur.MoneyMethod switch { "qr" => "Kaspi QR арқылы", "transfer" => "картаға", _ => "қолма-қол" };
-        var text = (full ? "Чек толық жойылады: " : $"{items.Count} тауар қайтарылады: ") + Money.Fmt(total) + ".";
-        if (debtOff > 0) text += $"\nҚарыздан шегеріледі: {Money.Fmt(debtOff)}.";
-        if (money > 0) text += $"\nКлиентке қайтарылады ({how}): {Money.Fmt(money)}.";
-        if (!Ask.Confirm(owner, full ? "Бас тарту" : "Қайтару", text, full ? "Иә, бас тарту" : "Иә, қайтару", danger: true)) return;
-        Orders.Return(cur, items, full ? "Бас тарту" : "Қайтару", who, sh.Uuid);
+        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), _ => Lng.T("қолма-қол") };
+        var text = (full ? Lng.T("Чек толық жойылады: ") : Lng.F("{0} тауар қайтарылады: ", items.Count)) + Money.Fmt(total) + ".";
+        if (debtOff > 0) text += Lng.F("\nҚарыздан шегеріледі: {0}.", Money.Fmt(debtOff));
+        if (money > 0) text += Lng.F("\nКлиентке қайтарылады ({0}): {1}.", how, Money.Fmt(money));
+        if (!Ask.Confirm(owner, full ? Lng.T("Бас тарту") : Lng.T("Қайтару"), text, full ? Lng.T("Иә, бас тарту") : Lng.T("Иә, қайтару"), danger: true)) return;
+        Orders.Return(cur, items, full ? Lng.T("Бас тарту") : Lng.T("Қайтару"), who, sh.Uuid);
         if (money > 0 && cur.MoneyMethod == "cash") Receipt.DrawerBg();
-        Ask.Toast(owner, money > 0 ? $"Қайтарылды. Клиентке {Money.Fmt(money)} беріңіз" : "Қайтарылды");
+        Ask.Toast(owner, money > 0 ? Lng.F("Қайтарылды. Клиентке {0} беріңіз", Money.Fmt(money)) : Lng.T("Қайтарылды"));
         _ = SyncService.Now();
         var uuid = cur.Uuid; var remote = cur.Remote; var num = cur.Number;
         Load();

@@ -34,12 +34,17 @@ public partial class App : Application
                 if (d is FrameworkElement { Tag: "drag" }) { try { ((Window)s).DragMove(); } catch { } return; }
         }));
 
+        // Тіл ауысқанда: ескі дана жабылғанша күтеміз
+        var wi = Array.IndexOf(e.Args, "--wait");
+        if (wi >= 0 && wi + 1 < e.Args.Length && int.TryParse(e.Args[wi + 1], out var wpid))
+            try { System.Diagnostics.Process.GetProcessById(wpid).WaitForExit(15000); } catch { }
+
         // Бір кассада бір ғана программа
         mutex = new Mutex(true, "BerikKassa.Single", out var first);
 #if DEBUG
         if (Environment.GetEnvironmentVariable("BERIK_SHOT") != null) first = true; // скрин үшін екінші дана
 #endif
-        if (!first) { MessageBox.Show("Касса программасы ашық тұр."); Shutdown(); return; }
+        if (!first) { MessageBox.Show(Lng.T("Касса программасы ашық тұр.")); Shutdown(); return; }
 
         Db.Init();
 #if DEBUG
@@ -79,7 +84,7 @@ public partial class App : Application
     void OnError(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         try { File.AppendAllText(Path.Combine(Db.Dir, "error.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
-        MessageBox.Show("Қате: " + e.Exception.Message, "Berik Duken", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(Lng.T("Қате: ") + e.Exception.Message, "Berik Duken", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }
 }

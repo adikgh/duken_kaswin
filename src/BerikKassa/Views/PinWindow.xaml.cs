@@ -30,7 +30,18 @@ public partial class PinWindow : Window
         // Тексеру кезінде терезе пайдаланушының пернетақта фокусын алмасын
         if (Environment.GetEnvironmentVariable("BERIK_SIZE") != null) { WindowState = WindowState.Normal; Width = 1366; Height = 768; ShowActivated = false; ShowInTaskbar = false; Left = -5000; Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; }
 #endif
-        string[] steps = ["Атыңызды таңдаңыз", "4 таңбалы кодыңызды енгізіңіз", "Сатуды бастаңыз"];
+        // Тіл: Қазақша · Русский (басса программа сол тілде қайта ашылады)
+        foreach (var (k, name) in Lng.Langs)
+        {
+            var on = k == Lng.Lang;
+            var lb = new Button { Style = (Style)FindResource("Link"), Content = name, FontSize = 14, Margin = new Thickness(0, 0, 16, 0),
+                FontWeight = on ? FontWeights.Bold : FontWeights.Normal, Foreground = (Brush)FindResource(on ? "GreenInk" : "Muted") };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(lb, "lang=" + k);
+            lb.Click += (_, _) => Lng.Switch(k);
+            LangBox.Children.Add(lb);
+        }
+
+        string[] steps = [Lng.T("Атыңызды таңдаңыз"), Lng.T("4 таңбалы кодыңызды енгізіңіз"), Lng.T("Сатуды бастаңыз")];
         for (int i = 0; i < steps.Length; i++)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, i == 0 ? 0 : 16, 0, 0) };
@@ -64,8 +75,8 @@ public partial class PinWindow : Window
         Closed += (_, _) => clock.Stop();
     }
 
-    static readonly string[] months = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
-    static readonly string[] days = ["жексенбі", "дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі"];
+    static readonly string[] months = [Lng.T("қаңтар"), Lng.T("ақпан"), Lng.T("наурыз"), Lng.T("сәуір"), Lng.T("мамыр"), Lng.T("маусым"), Lng.T("шілде"), Lng.T("тамыз"), Lng.T("қыркүйек"), Lng.T("қазан"), Lng.T("қараша"), Lng.T("желтоқсан")];
+    static readonly string[] days = [Lng.T("жексенбі"), Lng.T("дүйсенбі"), Lng.T("сейсенбі"), Lng.T("сәрсенбі"), Lng.T("бейсенбі"), Lng.T("жұма"), Lng.T("сенбі")];
     void Tick()
     {
         var t = Db.Local;
@@ -167,7 +178,7 @@ public partial class PinWindow : Window
         if (Pin.Password.Length < 4) return;
         // Код таңдалған адамдікі болуы керек
         var s = picked == null ? null : Store.StaffByPin(picked.Id, Pin.Password);
-        if (s == null) { Pin.Password = ""; Err.Text = "Код қате, қайта енгізіңіз"; Pin.Focus(); return; }
+        if (s == null) { Pin.Password = ""; Err.Text = Lng.T("Код қате, қайта енгізіңіз"); Pin.Focus(); return; }
         Who = s;
         DialogResult = true;
     }
@@ -177,8 +188,8 @@ public partial class PinWindow : Window
     {
         // Сервер жауап бермесе (желі, MySQL өшік) ұзақ күтпейміз: 4 секундтан соң бірден ашамыз
         await Task.WhenAny(SyncService.Now(), Task.Delay(4000));
-        if (SyncService.Pending > 0 && !Ask.Confirm(this, "Дүкенді ауыстыру",
-                $"Серверге әлі жіберілмеген {SyncService.Pending} жазба бар. Дүкенді ауыстырсаңыз, олар өшеді.", "Бәрібір ауыстыру", danger: true)) return;
+        if (SyncService.Pending > 0 && !Ask.Confirm(this, Lng.T("Дүкенді ауыстыру"),
+                Lng.F("Серверге әлі жіберілмеген {0} жазба бар. Дүкенді ауыстырсаңыз, олар өшеді.", SyncService.Pending), Lng.T("Бәрібір ауыстыру"), danger: true)) return;
 
         await Task.WhenAny(SyncService.Pause(), Task.Delay(3000));
         try

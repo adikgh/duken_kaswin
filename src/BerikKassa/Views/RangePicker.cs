@@ -18,9 +18,9 @@ public class RangePicker : StackPanel
     public event Action? Changed;
     public Func<DateTime> Today = () => DateTime.Now.AddHours(-6).Date;
 
-    static readonly string[] MN = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
-    static readonly string[] MN1 = ["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"];
-    static readonly string[] WD = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"];
+    static readonly string[] MN = [Lng.T("қаңтар"), Lng.T("ақпан"), Lng.T("наурыз"), Lng.T("сәуір"), Lng.T("мамыр"), Lng.T("маусым"), Lng.T("шілде"), Lng.T("тамыз"), Lng.T("қыркүйек"), Lng.T("қазан"), Lng.T("қараша"), Lng.T("желтоқсан")];
+    static readonly string[] MN1 = [Lng.T("Қаңтар"), Lng.T("Ақпан"), Lng.T("Наурыз"), Lng.T("Сәуір"), Lng.T("Мамыр"), Lng.T("Маусым"), Lng.T("Шілде"), Lng.T("Тамыз"), Lng.T("Қыркүйек"), Lng.T("Қазан"), Lng.T("Қараша"), Lng.T("Желтоқсан")];
+    static readonly string[] WD = [Lng.T("Дс"), Lng.T("Сс"), Lng.T("Ср"), Lng.T("Бс"), Lng.T("Жм"), Lng.T("Сб"), Lng.T("Жс")];
     static SolidColorBrush B(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
     static readonly Brush Green = B("#0EA768"), Ink = B("#1C1F1D"), Muted = B("#767C78"), Line = B("#E3E6E2"), Pill = B("#F1F3F0"), Soft = B("#E3F5EC");
 
@@ -60,8 +60,8 @@ public class RangePicker : StackPanel
         hd.Children.Add(navL); hd.Children.Add(navR); hd.Children.Add(head);
         for (int i = 0; i < 7; i++) month.ColumnDefinitions.Add(new ColumnDefinition());
 
-        var no = Btn("Бас тарту", Pill, Ink, () => pop.IsOpen = false);
-        ok = Btn("Қолдану", Green, Brushes.White, Apply);
+        var no = Btn(Lng.T("Бас тарту"), Pill, Ink, () => pop.IsOpen = false);
+        ok = Btn(Lng.T("Қолдану"), Green, Brushes.White, Apply);
         var foot = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(ok, Dock.Right); DockPanel.SetDock(no, Dock.Right);
         no.Margin = new Thickness(8, 0, 8, 0);
@@ -106,7 +106,7 @@ public class RangePicker : StackPanel
     {
         string N(DateTime d, bool yr = false) => d.Day + " " + MN[d.Month - 1] + (yr || d.Year != DateTime.Now.Year ? " " + d.Year : "");
         var t = Today();
-        if (x == y) return (x == t ? "Бүгін · " : x == t.AddDays(-1) ? "Кеше · " : "") + N(x);
+        if (x == y) return (x == t ? Lng.T("Бүгін · ") : x == t.AddDays(-1) ? Lng.T("Кеше · ") : "") + N(x);
         if (x.Year == y.Year && x.Month == y.Month) return x.Day + " – " + N(y);
         return N(x, x.Year != y.Year) + " – " + N(y);
     }
@@ -143,7 +143,7 @@ public class RangePicker : StackPanel
         // Жылдам батырмалар
         pre.Children.Clear();
         var m0 = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
-        foreach (var (name, x, y) in new[] { ("Бүгін", t, t), ("Кеше", t.AddDays(-1), t.AddDays(-1)), ("Соңғы 7 күн", t.AddDays(-6), t), ("Соңғы 30 күн", t.AddDays(-29), t), ("Осы ай", m0, t), ("Өткен ай", m0.AddMonths(-1), m0.AddDays(-1)) })
+        foreach (var (name, x, y) in new[] { (Lng.T("Бүгін"), t, t), (Lng.T("Кеше"), t.AddDays(-1), t.AddDays(-1)), (Lng.T("Соңғы 7 күн"), t.AddDays(-6), t), (Lng.T("Соңғы 30 күн"), t.AddDays(-29), t), (Lng.T("Осы ай"), m0, t), (Lng.T("Өткен ай"), m0.AddMonths(-1), m0.AddDays(-1)) })
         {
             var on = a == x && (b ?? a) == y;
             var p = new Border { MinHeight = 42, Padding = new Thickness(12, 0, 12, 0), CornerRadius = new CornerRadius(10), Background = on ? Soft : Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 4),
@@ -188,7 +188,7 @@ public class RangePicker : StackPanel
             Grid.SetRow(cell, month.RowDefinitions.Count - 1); Grid.SetColumn(cell, i % 7);
             month.Children.Add(cell);
         }
-        hint.Text = a != null && b == null ? "Соңғы күнді басыңыз" : lo == null ? "Күнді таңдаңыз" : Nice(lo.Value, hi!.Value);
+        hint.Text = a != null && b == null ? Lng.T("Соңғы күнді басыңыз") : lo == null ? Lng.T("Күнді таңдаңыз") : Nice(lo.Value, hi!.Value);
         ok.Opacity = a == null ? .4 : 1;
     }
 

@@ -25,25 +25,25 @@ public partial class OrdersWindow : Window
         this.who = who; this.debts = debts;
         NumInput.Only(PayAmount, "int");
         DebtPadHost.Content = Numpad.For(PayAmount, 52);
-        Title = debts ? "Қарыздар" : "Сатылымдар";
-        Q.Tag = debts ? "Клиент аты не телефоны" : "Чек нөмірі не телефон";
-        if (debts) Empty.Text = "Сол жақтан клиентті таңдаңыз";
+        Title = debts ? Lng.T("Қарыздар") : Lng.T("Сатылымдар");
+        Q.Tag = debts ? Lng.T("Клиент аты не телефоны") : Lng.T("Чек нөмірі не телефон");
+        if (debts) Empty.Text = Lng.T("Сол жақтан клиентті таңдаңыз");
         Loaded += async (_, _) =>
         {
             LoadList(); Q.Focus();
             if (debts)
             {
                 // Қарыздар серверден (барлық касса мен веб-касса бойынша)
-                ListInfo.Text += " · серверден жаңартылуда…";
+                ListInfo.Text += Lng.T(" · серверден жаңартылуда…");
                 var okd = await Orders.LoadDebts();
                 LoadList();
-                if (!okd) ListInfo.Text += " · желі жоқ: тек осы касса";
+                if (!okd) ListInfo.Text += Lng.T(" · желі жоқ: тек осы касса");
                 return;
             }
-            ListInfo.Text += " · серверден жаңартылуда…";
+            ListInfo.Text += Lng.T(" · серверден жаңартылуда…");
             var ok = await Orders.LoadServer();
             LoadList();
-            if (!ok) ListInfo.Text += " · желі жоқ: тек осы касса";
+            if (!ok) ListInfo.Text += Lng.T(" · желі жоқ: тек осы касса");
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
     }
@@ -72,17 +72,17 @@ public partial class OrdersWindow : Window
         var q = Q.Text.Trim();
         if (debts) { LoadDebtors(q); return; }
         var list = Orders.Merged(q);
-        ListInfo.Text = q == "" ? $"Бүгін: {list.Count} чек · {Money.Fmt(list.Sum(r => r.Total))}" : $"Табылды: {list.Count}";
+        ListInfo.Text = q == "" ? Lng.F("Бүгін: {0} чек · {1}", list.Count, Money.Fmt(list.Sum(r => r.Total))) : Lng.F("Табылды: {0}", list.Count);
         foreach (var r in list)
         {
             var g = new DockPanel();
             var right = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
             right.Children.Add(new TextBlock { Text = Money.Fmt(r.Total), FontSize = 17, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
             var badges = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 4, 0, 0) };
-            if (r.Returned >= r.Total && r.Total > 0) badges.Children.Add(Badge("Бас тартылды", "Red", "RedBg"));
-            else if (r.Returned > 0) badges.Children.Add(Badge("Қайтару " + Money.Fmt(r.Returned), "Red", "RedBg"));
-            if (r.Debt > 0) badges.Children.Add(Badge("Қарыз", "Amber", "AmberBg"));
-            if (r.Queued) badges.Children.Add(Badge("Кезекте", "Muted", "PillBg"));
+            if (r.Returned >= r.Total && r.Total > 0) badges.Children.Add(Badge(Lng.T("Бас тартылды"), "Red", "RedBg"));
+            else if (r.Returned > 0) badges.Children.Add(Badge(Lng.T("Қайтару ") + Money.Fmt(r.Returned), "Red", "RedBg"));
+            if (r.Debt > 0) badges.Children.Add(Badge(Lng.T("Қарыз"), "Amber", "AmberBg"));
+            if (r.Queued) badges.Children.Add(Badge(Lng.T("Кезекте"), "Muted", "PillBg"));
             right.Children.Add(badges);
             DockPanel.SetDock(right, Dock.Right);
             g.Children.Add(right);
@@ -98,16 +98,16 @@ public partial class OrdersWindow : Window
         if (list.Count == 0 && q.Length > 0 && q.All(char.IsDigit) && q.Length <= 5)
         {
             var sp = new StackPanel();
-            sp.Children.Add(T("Серверден іздеу: № " + q, 16, R<Brush>("GreenInk"), true));
-            sp.Children.Add(T("Бүгінгі күн · басқа күн үшін: " + q + " 08.12", 13, R<Brush>("Muted")));
+            sp.Children.Add(T(Lng.T("Серверден іздеу: № ") + q, 16, R<Brush>("GreenInk"), true));
+            sp.Children.Add(T(Lng.T("Бүгінгі күн · басқа күн үшін: ") + q + " 08.12", 13, R<Brush>("Muted")));
             Row(sp, () => _ = Remote(q, null));
         }
         else if (list.Count == 0 && q.Split(' ') is { Length: 2 } parts && parts[0].All(char.IsDigit) && parts[0].Length > 0)
         {
             string n = parts[0], d = parts[1];
-            Row(T("Серверден іздеу: № " + n + ", " + d, 16, R<Brush>("GreenInk"), true), () => _ = Remote(n, d));
+            Row(T(Lng.T("Серверден іздеу: № ") + n + ", " + d, 16, R<Brush>("GreenInk"), true), () => _ = Remote(n, d));
         }
-        if (list.Count == 0 && Rows.Children.Count == 0) ListInfo.Text = q == "" ? "Бүгін сатылым әлі жоқ" : "Табылмады";
+        if (list.Count == 0 && Rows.Children.Count == 0) ListInfo.Text = q == "" ? Lng.T("Бүгін сатылым әлі жоқ") : Lng.T("Табылмады");
     }
 
     void Q_KeyDown(object s, KeyEventArgs e)
@@ -119,22 +119,22 @@ public partial class OrdersWindow : Window
     {
         var date = Db_Local().AddHours(-6);
         if (ddmm != null && DateTime.TryParseExact(ddmm + "." + date.Year, "dd.MM.yyyy", null, System.Globalization.DateTimeStyles.None, out var d)) date = d;
-        ListInfo.Text = "Серверден ізделуде…";
+        ListInfo.Text = Lng.T("Серверден ізделуде…");
         try
         {
             var j = await Api.Call("order.php", new { api = 3, number = long.Parse(number), date = date.ToString("yyyy-MM-dd") });
             if (j["order"] == null && j["many"] is System.Text.Json.Nodes.JsonArray many)
             {
-                var pick = Ask.Choose(this, "Бірнеше чек табылды", many.Select(m => $"№ {m!["number"]} · {m["ins_dt"]} · {Money.Fmt(Money.Parse(m["total"]?.ToString()))}").ToList());
+                var pick = Ask.Choose(this, Lng.T("Бірнеше чек табылды"), many.Select(m => $"№ {m!["number"]} · {m["ins_dt"]} · {Money.Fmt(Money.Parse(m["total"]?.ToString()))}").ToList());
                 if (pick < 0) return;
                 j = await Api.Call("order.php", new { api = 3, uuid = many[pick]!["uuid"]!.ToString() });
             }
-            if (j["order"] == null) { ListInfo.Text = "Серверде табылмады"; return; }
-            ListInfo.Text = "Серверден табылды";
+            if (j["order"] == null) { ListInfo.Text = Lng.T("Серверде табылмады"); return; }
+            ListInfo.Text = Lng.T("Серверден табылды");
             Show(Orders.FromServer(j));
         }
         catch (ApiError ex) { ListInfo.Text = ex.Human; }
-        catch { ListInfo.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
+        catch { ListInfo.Text = Lng.T("Желі жоқ: серверден іздеу мүмкін емес"); }
     }
 
     // Сервердегі заказ (веб-касса не басқа касса): толық чек пен қайтарулар order.php-ден
@@ -143,11 +143,11 @@ public partial class OrdersWindow : Window
         try
         {
             var j = await Api.Call("order.php", new { api = 3, uuid });
-            if (j["order"] == null) { Ask.Toast(this, "Серверде табылмады"); return; }
+            if (j["order"] == null) { Ask.Toast(this, Lng.T("Серверде табылмады")); return; }
             Show(Orders.FromServer(j));
         }
         catch (ApiError ex) { Ask.Toast(this, ex.Human); }
-        catch { Ask.Toast(this, "Желі жоқ"); }
+        catch { Ask.Toast(this, Lng.T("Желі жоқ")); }
     }
 
     static DateTime Db_Local() => BerikKassa.Data.Db.Local;
@@ -157,13 +157,13 @@ public partial class OrdersWindow : Window
     {
         cur = o;
         Empty.Visibility = Visibility.Collapsed; Detail.Visibility = Visibility.Visible; DebtPanel.Visibility = Visibility.Collapsed;
-        DTitle.Text = $"Чек № {o.Number}";
+        DTitle.Text = Lng.F("Чек № {0}", o.Number);
         DSub.Text = $"{o.Date}.{(o.Dt.Length >= 4 ? o.Dt.Substring(0, 4) : "")} · {o.Time} · {o.PayText}" +
-            (string.IsNullOrEmpty(o.Phone) ? "" : " · " + (o.ClientName is { Length: > 0 } n ? n + " " : "") + o.Phone) + (o.Remote ? " · сервер" : "");
+            (string.IsNullOrEmpty(o.Phone) ? "" : " · " + (o.ClientName is { Length: > 0 } n ? n + " " : "") + o.Phone) + (o.Remote ? Lng.T(" · сервер") : "");
         Badges.Children.Clear();
-        if (o.FullyReturned) Badges.Children.Add(Badge("Бас тартылды", "Red", "RedBg"));
-        else if (o.Lines.Any(l => l.Returned > 0)) Badges.Children.Add(Badge("Ішінара қайтарылды", "Red", "RedBg"));
-        else Badges.Children.Add(Badge("Сатылды", "GreenInk", "GreenBg"));
+        if (o.FullyReturned) Badges.Children.Add(Badge(Lng.T("Бас тартылды"), "Red", "RedBg"));
+        else if (o.Lines.Any(l => l.Returned > 0)) Badges.Children.Add(Badge(Lng.T("Ішінара қайтарылды"), "Red", "RedBg"));
+        else Badges.Children.Add(Badge(Lng.T("Сатылды"), "GreenInk", "GreenBg"));
 
         Lines.Children.Clear();
         int i = 0;
@@ -186,7 +186,7 @@ public partial class OrdersWindow : Window
             var name = new StackPanel();
             name.Children.Add(new TextBlock { Text = $"{i}. {l.Name}", FontSize = 16, TextWrapping = TextWrapping.Wrap, Opacity = l.Left <= 0 ? .5 : 1 });
             var sub = $"{Money.Fmt(l.Weight is double kg && kg > 0 ? (long)Math.Round(l.Sum / kg) : l.Price)} × {l.QtyText}";
-            if (l.Returned > 0) sub += l.Weight != null ? " · қайтарылды" : $" · қайтарылды {l.Returned:0.###}";
+            if (l.Returned > 0) sub += l.Weight != null ? Lng.T(" · қайтарылды") : Lng.F(" · қайтарылды {0:0.###}", l.Returned);
             name.Children.Add(T(sub, 13, l.Returned > 0 ? R<Brush>("Red") : R<Brush>("Muted")));
             Grid.SetColumn(name, 1); g.Children.Add(name);
             var sum = new TextBlock { Text = Money.Fmt(l.Sum), FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Opacity = l.Left <= 0 ? .5 : 1 };
@@ -205,10 +205,10 @@ public partial class OrdersWindow : Window
             d.Children.Add(T(k, big ? 18 : 14, fg != null ? R<Brush>(fg) : R<Brush>("Text2")));
             Sums.Children.Add(d);
         }
-        if (o.Discount > 0) Sum("Жеңілдік", o.Discount);
-        if (o.Debt > 0) Sum("Қарыз қалдығы", o.DebtRest, "Amber");
-        if (o.ReturnedSum > 0) Sum("Қайтарылды", o.ReturnedSum, "Red");
-        Sum("Барлығы", o.Total, null, true);
+        if (o.Discount > 0) Sum(Lng.T("Жеңілдік"), o.Discount);
+        if (o.Debt > 0) Sum(Lng.T("Қарыз қалдығы"), o.DebtRest, "Amber");
+        if (o.ReturnedSum > 0) Sum(Lng.T("Қайтарылды"), o.ReturnedSum, "Red");
+        Sum(Lng.T("Барлығы"), o.Total, null, true);
 
         PrintBtn.IsEnabled = !o.Remote;
         RetBtn.IsEnabled = !o.FullyReturned;
@@ -232,14 +232,14 @@ public partial class OrdersWindow : Window
     {
         if (cur == null) return;
         var p = Picked();
-        RetText.Text = cur.FullyReturned ? "Бас тартылған" : p.Count == 0 ? "Бас тарту (толық чек)" : $"Таңдалғанды қайтару · {Money.Fmt(p.Sum(x => (long)Math.Round(x.line.Unit * x.qty)))}";
+        RetText.Text = cur.FullyReturned ? Lng.T("Бас тартылған") : p.Count == 0 ? Lng.T("Бас тарту (толық чек)") : Lng.F("Таңдалғанды қайтару · {0}", Money.Fmt(p.Sum(x => (long)Math.Round(x.line.Unit * x.qty))));
     }
 
     void Print_Click(object s, RoutedEventArgs e)
     {
         if (cur == null || cur.Remote) return;
-        if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        { var u = cur.Uuid; Receipt.Bg(() => Receipt.PrintSale(u, false), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err == null ? "Чек басылды" : "Чек басылмады: " + err))); }
+        if (Receipt.Printer == "") { Ask.Toast(this, Lng.T("Принтер таңдалмаған: Мәзір → Баптаулар")); return; }
+        { var u = cur.Uuid; Receipt.Bg(() => Receipt.PrintSale(u, false), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err == null ? Lng.T("Чек басылды") : Lng.T("Чек басылмады: ") + err))); }
     }
 
     void Return_Click(object s, RoutedEventArgs e)
@@ -250,17 +250,17 @@ public partial class OrdersWindow : Window
         if (full) items = cur.Lines.Where(l => l.Left > 0).Select(l => (l, l.Left)).ToList();
         if (items.Count == 0) return;
         var sh = Store.OpenShift();
-        if (sh == null) { Ask.Toast(this, "Алдымен сменаны ашыңыз"); return; }
+        if (sh == null) { Ask.Toast(this, Lng.T("Алдымен сменаны ашыңыз")); return; }
         long total = items.Sum(x => (long)Math.Round(x.line.Unit * x.qty));
         long debtOff = Math.Min(total, cur.DebtRest), money = total - debtOff;
-        var how = cur.MoneyMethod switch { "qr" => "Kaspi QR арқылы", "transfer" => "картаға", _ => "қолма-қол" };
-        var text = (full ? "Чек толық жойылады: " : $"{items.Count} тауар қайтарылады: ") + Money.Fmt(total) + ".";
-        if (debtOff > 0) text += $"\nҚарыздан шегеріледі: {Money.Fmt(debtOff)}.";
-        if (money > 0) text += $"\nКлиентке қайтарылады ({how}): {Money.Fmt(money)}.";
-        if (!Ask.Confirm(this, full ? "Бас тарту" : "Қайтару", text, full ? "Иә, бас тарту" : "Иә, қайтару", danger: true)) return;
-        Orders.Return(cur, items, full ? "Бас тарту" : "Қайтару", who, sh.Uuid);
+        var how = cur.MoneyMethod switch { "qr" => Lng.T("Kaspi QR арқылы"), "transfer" => Lng.T("картаға"), _ => Lng.T("қолма-қол") };
+        var text = (full ? Lng.T("Чек толық жойылады: ") : Lng.F("{0} тауар қайтарылады: ", items.Count)) + Money.Fmt(total) + ".";
+        if (debtOff > 0) text += Lng.F("\nҚарыздан шегеріледі: {0}.", Money.Fmt(debtOff));
+        if (money > 0) text += Lng.F("\nКлиентке қайтарылады ({0}): {1}.", how, Money.Fmt(money));
+        if (!Ask.Confirm(this, full ? Lng.T("Бас тарту") : Lng.T("Қайтару"), text, full ? Lng.T("Иә, бас тарту") : Lng.T("Иә, қайтару"), danger: true)) return;
+        Orders.Return(cur, items, full ? Lng.T("Бас тарту") : Lng.T("Қайтару"), who, sh.Uuid);
         if (money > 0 && cur.MoneyMethod == "cash") Receipt.DrawerBg();
-        Ask.Toast(this, money > 0 ? $"Қайтарылды. Клиентке {Money.Fmt(money)} беріңіз" : "Қайтарылды");
+        Ask.Toast(this, money > 0 ? Lng.F("Қайтарылды. Клиентке {0} беріңіз", Money.Fmt(money)) : Lng.T("Қайтарылды"));
         _ = SyncService.Now();
         var uuid = cur.Uuid; var remote = cur.Remote;
         LoadList();
@@ -272,16 +272,16 @@ public partial class OrdersWindow : Window
     {
         var all = Orders.Debtors();
         var list = q == "" ? all : all.Where(d => d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || d.Phone.Contains(Digits(q))).ToList();
-        ListInfo.Text = $"Қарыздар: {list.Count} клиент · {Money.Fmt(list.Sum(d => d.Rest))}";
+        ListInfo.Text = Lng.F("Қарыздар: {0} клиент · {1}", list.Count, Money.Fmt(list.Sum(d => d.Rest)));
         foreach (var d in list) DebtRow(d);
         // Нөмір толық болса: серверден (барлық касса мен веб бойынша) іздейміз
         var ph = Digits(q);
         if (ph.Length >= 10 && list.Count == 0)
         {
             ph = ph.Substring(ph.Length - 10);
-            Row(T("Серверден іздеу: " + ph, 16, R<Brush>("GreenInk"), true), () => _ = RemoteClient(ph));
+            Row(T(Lng.T("Серверден іздеу: ") + ph, 16, R<Brush>("GreenInk"), true), () => _ = RemoteClient(ph));
         }
-        if (list.Count == 0 && Rows.Children.Count == 0) ListInfo.Text = q == "" ? "Ашық қарыз жоқ" : "Табылмады";
+        if (list.Count == 0 && Rows.Children.Count == 0) ListInfo.Text = q == "" ? Lng.T("Ашық қарыз жоқ") : Lng.T("Табылмады");
     }
 
     void DebtRow(Orders.DebtClient d)
@@ -291,25 +291,25 @@ public partial class OrdersWindow : Window
         DockPanel.SetDock(sum, Dock.Right); g.Children.Add(sum);
         var left = new StackPanel();
         left.Children.Add(T(d.Name == "" ? Phone(d.Phone) : d.Name, 16, null, true));
-        left.Children.Add(T((d.Name == "" ? "" : Phone(d.Phone) + " · ") + (d.Orders > 0 ? d.Orders + " чек" : "сервер"), 13, R<Brush>("Muted")));
+        left.Children.Add(T((d.Name == "" ? "" : Phone(d.Phone) + " · ") + (d.Orders > 0 ? d.Orders + Lng.T(" чек") : Lng.T("сервер")), 13, R<Brush>("Muted")));
         g.Children.Add(left);
         Row(g, () => ShowClient(d, 0));
     }
 
     async Task RemoteClient(string phone)
     {
-        ListInfo.Text = "Серверден ізделуде…";
+        ListInfo.Text = Lng.T("Серверден ізделуде…");
         try
         {
             var j = await Api.Call("client.php", new { api = 3, phone });
             var c = j["client"];
-            if (c == null) { ListInfo.Text = "Клиент табылмады"; return; }
+            if (c == null) { ListInfo.Text = Lng.T("Клиент табылмады"); return; }
             long debt = Money.Parse(c["debt"]?.ToString());
-            ListInfo.Text = debt > 0 ? "Серверден табылды" : "Клиенттің қарызы жоқ";
+            ListInfo.Text = debt > 0 ? Lng.T("Серверден табылды") : Lng.T("Клиенттің қарызы жоқ");
             if (debt > 0) ShowClient(new Orders.DebtClient(phone, c["name"]?.ToString() ?? "", 0, 0), debt);
         }
         catch (ApiError ex) { ListInfo.Text = ex.Human; }
-        catch { ListInfo.Text = "Желі жоқ"; }
+        catch { ListInfo.Text = Lng.T("Желі жоқ"); }
     }
 
     static string Digits(string s) => new(s.Where(char.IsDigit).ToArray());
@@ -324,14 +324,14 @@ public partial class OrdersWindow : Window
         clientSales = d.Phone == "" ? [] : Orders.DebtOrders(d.Phone);
         Empty.Visibility = Visibility.Collapsed; Detail.Visibility = Visibility.Collapsed; DebtPanel.Visibility = Visibility.Visible;
         DebtTitle.Text = d.Name == "" ? Phone(d.Phone) : d.Name;
-        DebtSub.Text = (d.Name == "" ? "" : Phone(d.Phone) + " · ") + "Қарыз: " + Money.Fmt(Rest);
+        DebtSub.Text = (d.Name == "" ? "" : Phone(d.Phone) + " · ") + Lng.T("Қарыз: ") + Money.Fmt(Rest);
         DebtOrders.Children.Clear();
         foreach (var r in clientSales)
         {
             var g = new DockPanel { Margin = new Thickness(10, 8, 10, 8) };
             var v = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
             v.Children.Add(T(Money.Fmt(r.Debt), 16, R<Brush>("Amber"), true));
-            v.Children.Add(T("чек " + Money.Fmt(r.Total), 12, R<Brush>("Muted")));
+            v.Children.Add(T(Lng.T("чек ") + Money.Fmt(r.Total), 12, R<Brush>("Muted")));
             DockPanel.SetDock(v, Dock.Right); g.Children.Add(v);
             var l = new StackPanel();
             l.Children.Add(T($"№ {r.Number}", 16, null, true));
@@ -339,7 +339,7 @@ public partial class OrdersWindow : Window
             g.Children.Add(l);
             DebtOrders.Children.Add(g);
         }
-        if (clientSales.Count == 0) DebtOrders.Children.Add(new TextBlock { Text = "Қарыз басқа кассада не веб-кассада жазылған", Margin = new Thickness(12), Foreground = R<Brush>("Muted"), FontSize = 14 });
+        if (clientSales.Count == 0) DebtOrders.Children.Add(new TextBlock { Text = Lng.T("Қарыз басқа кассада не веб-кассада жазылған"), Margin = new Thickness(12), Foreground = R<Brush>("Muted"), FontSize = 14 });
         PayAmount.Text = Rest.ToString(); DebtErr.Text = "";
         PayAmount.Focus(); PayAmount.SelectAll();
     }
@@ -350,7 +350,7 @@ public partial class OrdersWindow : Window
     {
         if (DebtErr == null || DebtPayBtn == null) return;
         long a = Money.Parse(PayAmount.Text);
-        DebtErr.Text = a > Rest && client != null ? "Қарыздан көп: ең көбі " + Money.Fmt(Rest) : "";
+        DebtErr.Text = a > Rest && client != null ? Lng.T("Қарыздан көп: ең көбі ") + Money.Fmt(Rest) : "";
         DebtPayBtn.IsEnabled = a > 0 && a <= Rest;
     }
 
@@ -358,10 +358,10 @@ public partial class OrdersWindow : Window
     {
         if (client == null) return;
         long amount = Money.Parse(PayAmount.Text);
-        if (amount <= 0) { DebtErr.Text = "Соманы енгізіңіз"; return; }
-        if (amount > Rest) { DebtErr.Text = "Қарыздан көп: ең көбі " + Money.Fmt(Rest); return; }
+        if (amount <= 0) { DebtErr.Text = Lng.T("Соманы енгізіңіз"); return; }
+        if (amount > Rest) { DebtErr.Text = Lng.T("Қарыздан көп: ең көбі ") + Money.Fmt(Rest); return; }
         var sh = Store.OpenShift();
-        if (sh == null) { DebtErr.Text = "Алдымен сменаны ашыңыз"; return; }
+        if (sh == null) { DebtErr.Text = Lng.T("Алдымен сменаны ашыңыз"); return; }
         var method = DQr.IsChecked == true ? "qr" : DCard.IsChecked == true ? "transfer" : "cash";
         // Ескі чектен бастап жабамыз; артығы (сервердегі қарыз) — тек телефонмен
         long left = amount;
@@ -374,12 +374,12 @@ public partial class OrdersWindow : Window
         }
         if (left > 0) Orders.PayDebt(null, client.Phone, client.Name, left, method, who, sh.Uuid);
         if (method == "cash") Receipt.DrawerBg();
-        Ask.Toast(this, "Қарыз өтелді: " + Money.Fmt(amount));
+        Ask.Toast(this, Lng.T("Қарыз өтелді: ") + Money.Fmt(amount));
         var c = client;
         _ = Task.Run(async () => { await SyncService.Now(); if (await Orders.LoadDebts()) Dispatcher.Invoke(LoadList); });
         LoadList();
         var still = Orders.Debtors().FirstOrDefault(d => d.Phone == c.Phone);
         if (still != null) ShowClient(still, Math.Max(0, serverDebt - amount));
-        else { DebtPanel.Visibility = Visibility.Collapsed; Empty.Visibility = Visibility.Visible; Empty.Text = "Қарыз толық өтелді"; }
+        else { DebtPanel.Visibility = Visibility.Collapsed; Empty.Visibility = Visibility.Visible; Empty.Text = Lng.T("Қарыз толық өтелді"); }
     }
 }

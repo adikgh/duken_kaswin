@@ -1,5 +1,5 @@
 <Window x:Class="BerikKassa.Views.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:l="clr-namespace:BerikKassa.Core"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:BerikKassa.Core"
         Title="Berik Duken" WindowState="Maximized" MinWidth="1000" MinHeight="640"
@@ -21,14 +21,14 @@
     <Border x:Name="PageHead" Style="{StaticResource WebCard}" Padding="20,0,20,0" Visibility="Collapsed">
       <DockPanel>
         <ContentControl x:Name="PageInfo" DockPanel.Dock="Right" VerticalAlignment="Center" />
-        <TextBlock Text="Сатылымдар" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="{l:T 'Сатылымдар'}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
 
     <!-- Іздеу (.hup_search) -->
     <Border x:Name="SearchCard" Style="{StaticResource WebCard}" Padding="4">
       <DockPanel>
-        <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Іздеу: атауы, бағасы не штрихкоды"
+        <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="{l:T 'Іздеу: атауы, бағасы не штрихкоды'}"
                  KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"  />
       </DockPanel>
     </Border>
@@ -44,23 +44,23 @@
               <TextBlock x:Name="NetText" FontSize="11" Foreground="{StaticResource Muted}" />
             </StackPanel>
           </StackPanel>
-          <Button x:Name="MenuBtn" Style="{StaticResource Sq}" Width="56" Height="56" Click="Menu_Click" ToolTip="Мәзір: смена, баптаулар, кассирді ауыстыру">
+          <Button x:Name="MenuBtn" Style="{StaticResource Sq}" Width="56" Height="56" Click="Menu_Click" ToolTip="{l:T 'Мәзір: смена, баптаулар, кассирді ауыстыру'}">
             <Viewbox Width="20" Height="20"><Path Data="{StaticResource IcUser}" Style="{StaticResource Ic}" /></Viewbox>
           </Button>
         </StackPanel>
       </Border>
       <Border Style="{StaticResource WebCard}" Padding="4" HorizontalAlignment="Right">
         <StackPanel Orientation="Horizontal">
-          <Button x:Name="NewTab" Style="{StaticResource TopBtnAct}" Click="New_Click" ToolTip="Жаңа сатылым (ағымдағы чек қалдырылады)">
+          <Button x:Name="NewTab" Style="{StaticResource TopBtnAct}" Click="New_Click" ToolTip="{l:T 'Жаңа сатылым (ағымдағы чек қалдырылады)'}">
             <StackPanel Orientation="Horizontal">
               <Viewbox Width="20" Height="20" Margin="0,0,10,0"><Path Data="{StaticResource IcPlusCircle}" Style="{StaticResource Ic}" Stroke="{StaticResource Green}" /></Viewbox>
-              <TextBlock Text="Жаңадан қосу" />
+              <TextBlock Text="{l:T 'Жаңадан қосу'}" />
             </StackPanel>
           </Button>
           <Button x:Name="OrdersTab" Style="{StaticResource TopBtn}" Click="Orders_Click" Margin="6,0,0,0">
             <StackPanel Orientation="Horizontal">
               <Viewbox Width="20" Height="20" Margin="0,0,10,0"><Path Data="{StaticResource IcOrders}" Style="{StaticResource Ic}" StrokeThickness="1.5" /></Viewbox>
-              <TextBlock Text="Сатылымдар" />
+              <TextBlock Text="{l:T 'Сатылымдар'}" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -73,16 +73,16 @@
         <!-- Тауарлар астында бекітілген жол (сырғымайды): жаңа тауар және еркін баға -->
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,10,12,12">
           <UniformGrid Columns="2">
-            <Button x:Name="AddProdBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="0,0,6,0" Click="AddProd_Click" ToolTip="Жаңа тауар қосу (атауы, бағасы, штрихкоды)">
+            <Button x:Name="AddProdBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="0,0,6,0" Click="AddProd_Click" ToolTip="{l:T 'Жаңа тауар қосу (атауы, бағасы, штрихкоды)'}">
               <StackPanel Orientation="Horizontal">
                 <Viewbox Width="18" Height="18" Margin="0,0,10,0"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
-                <TextBlock Text="Тауар қосу" />
+                <TextBlock Text="{l:T 'Тауар қосу'}" />
               </StackPanel>
             </Button>
-            <Button x:Name="FreeBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="6,0,0,0" Click="Free_Click" ToolTip="Тізімде жоқ тауарды бағасымен сату">
+            <Button x:Name="FreeBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="6,0,0,0" Click="Free_Click" ToolTip="{l:T 'Тізімде жоқ тауарды бағасымен сату'}">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="₸" FontSize="19" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBlock Text="Еркін баға" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T 'Еркін баға'}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </UniformGrid>
@@ -160,7 +160,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock x:Name="NoTiles" Text="Тауар табылмады" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" Foreground="{StaticResource Muted}" FontSize="16" />
+          <TextBlock x:Name="NoTiles" Text="{l:T 'Тауар табылмады'}" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" Foreground="{StaticResource Muted}" FontSize="16" />
         </Grid>
       </DockPanel>
     </Border>
@@ -185,14 +185,14 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="124" />
           </Grid.ColumnDefinitions>
-          <TextBlock Text="Атауы" FontSize="12" Foreground="{StaticResource Muted}" />
-          <TextBlock Grid.Column="1" Text="Бағасы x саны" FontSize="12" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{l:T 'Атауы'}" FontSize="12" Foreground="{StaticResource Muted}" />
+          <TextBlock Grid.Column="1" Text="{l:T 'Бағасы x саны'}" FontSize="12" Foreground="{StaticResource Muted}" />
           <Button Grid.Column="2" x:Name="ParkedBtn" Style="{StaticResource Tool}" Height="24" FontSize="12" HorizontalAlignment="Right" Margin="0,-6,0,-6" Click="Parked_Click" />
         </Grid>
         <Border Grid.Row="0" Height="1" Background="{StaticResource Line}" VerticalAlignment="Bottom" />
 
         <!-- Жолдар (.uc_ui) -->
-        <TextBlock Grid.Row="1" x:Name="EmptyHint" Text="Бос тізім" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,33,0,0" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" x:Name="EmptyHint" Text="{l:T 'Бос тізім'}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,33,0,0" FontSize="20" FontWeight="SemiBold" />
         <ListBox ScrollViewer.PanningMode="VerticalOnly" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling" Grid.Row="1" x:Name="Lines" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <ListBox.ItemContainerStyle>
@@ -223,8 +223,8 @@
                 <TextBlock Text="{Binding Title}" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,24,0">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource Link}" Content="{Binding PriceText}" Click="Price_Click" Tag="{Binding}" ToolTip="Бағаны өзгерту" />
-                    <Button Style="{StaticResource Link}" Content="{Binding QtyLabel}" Margin="12,0,0,0" Click="Qty_Click" Tag="{Binding}" ToolTip="Санын өзгерту" />
+                    <Button Style="{StaticResource Link}" Content="{Binding PriceText}" Click="Price_Click" Tag="{Binding}" ToolTip="{l:T 'Бағаны өзгерту'}" />
+                    <Button Style="{StaticResource Link}" Content="{Binding QtyLabel}" Margin="12,0,0,0" Click="Qty_Click" Tag="{Binding}" ToolTip="{l:T 'Санын өзгерту'}" />
                   </StackPanel>
                   <TextBlock Text="{Binding SumText}" FontSize="22" HorizontalAlignment="Right" Margin="0,4,0,0" />
                 </StackPanel>
@@ -235,7 +235,7 @@
                   <Button x:Name="minus" Style="{StaticResource Sq}" Margin="6,0,0,0" Click="Minus_Click" Tag="{Binding}" ToolTip="−1">
                     <Viewbox Width="18" Height="18"><Path Data="{StaticResource IcMinus}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
                   </Button>
-                  <Button x:Name="del" Style="{StaticResource SqDel}" Margin="6,0,0,0" Click="LineDel_Click" Tag="{Binding}" Visibility="Collapsed" ToolTip="Өшіру">
+                  <Button x:Name="del" Style="{StaticResource SqDel}" Margin="6,0,0,0" Click="LineDel_Click" Tag="{Binding}" Visibility="Collapsed" ToolTip="{l:T 'Өшіру'}">
                     <Viewbox Width="18" Height="18"><Path Data="{StaticResource IcTrash}" Style="{StaticResource Ic}" /></Viewbox>
                   </Button>
                 </StackPanel>
@@ -254,29 +254,29 @@
         <!-- Құралдар (.cb_tools) -->
         <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="LastReceipt_Click" ToolTip="Соңғы чекті қайта басу">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="LastReceipt_Click" ToolTip="{l:T 'Соңғы чекті қайта басу'}">
               <StackPanel Orientation="Horizontal">
                 <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcPrint}" Style="{StaticResource Ic}" StrokeThickness="2" /></Viewbox>
-                <TextBlock Text="Соңғы чек" />
+                <TextBlock Text="{l:T 'Соңғы чек'}" />
               </StackPanel>
             </Button>
             <StackPanel Orientation="Horizontal">
-              <Button x:Name="ClearBtn" Style="{StaticResource Tool}" Click="Clear_Click" ToolTip="Себетті тазалау">
+              <Button x:Name="ClearBtn" Style="{StaticResource Tool}" Click="Clear_Click" ToolTip="{l:T 'Себетті тазалау'}">
                 <StackPanel Orientation="Horizontal">
                   <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcTrash}" Style="{StaticResource Ic}" StrokeThickness="2" /></Viewbox>
-                  <TextBlock Text="Себетті тазалау" />
+                  <TextBlock Text="{l:T 'Себетті тазалау'}" />
                 </StackPanel>
               </Button>
-              <Button x:Name="DiscBtn" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="Discount_Click" ToolTip="Жеңілдік">
+              <Button x:Name="DiscBtn" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="Discount_Click" ToolTip="{l:T 'Жеңілдік'}">
                 <StackPanel Orientation="Horizontal">
                   <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcPercent}" Style="{StaticResource Ic}" StrokeThickness="2" /></Viewbox>
-                  <TextBlock x:Name="DiscText" Text="Жеңілдік" />
+                  <TextBlock x:Name="DiscText" Text="{l:T 'Жеңілдік'}" />
                 </StackPanel>
               </Button>
-              <Button x:Name="ParkBtn" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="Park_Click" ToolTip="Чекті кейінге қалдыру">
+              <Button x:Name="ParkBtn" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="Park_Click" ToolTip="{l:T 'Чекті кейінге қалдыру'}">
                 <StackPanel Orientation="Horizontal">
                   <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcPause}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
-                  <TextBlock Text="Қалдыру" />
+                  <TextBlock Text="{l:T 'Қалдыру'}" />
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -286,14 +286,14 @@
         <!-- Қорытынды (.cash_bl1_rb) -->
         <Border Grid.Row="3" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,10,20,10">
           <DockPanel>
-            <Button DockPanel.Dock="Right" x:Name="PayBtn" Style="{StaticResource WebBtn}" Width="160" Click="Pay_Click" ToolTip="Төлеу">
+            <Button DockPanel.Dock="Right" x:Name="PayBtn" Style="{StaticResource WebBtn}" Width="160" Click="Pay_Click" ToolTip="{l:T 'Төлеу'}">
               <StackPanel Orientation="Horizontal">
                 <Viewbox Width="18" Height="18" Margin="0,0,10,0"><Path Data="{StaticResource IcCheck}" Style="{StaticResource Ic}" Stroke="White" StrokeThickness="2.6" /></Viewbox>
-                <TextBlock Text="Төлеу" />
+                <TextBlock Text="{l:T 'Төлеу'}" />
               </StackPanel>
             </Button>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Қорытынды:" FontSize="24" VerticalAlignment="Center" Margin="0,0,20,0" />
+              <TextBlock Text="{l:T 'Қорытынды:'}" FontSize="24" VerticalAlignment="Center" Margin="0,0,20,0" />
               <TextBlock x:Name="TotalText" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
           </DockPanel>

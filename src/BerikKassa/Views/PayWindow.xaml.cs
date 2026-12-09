@@ -27,7 +27,7 @@ public partial class PayWindow : Window
         // Веб сияқты: «Дәл» + тұрақты купюралар
         foreach (var n in new[] { total, 1000L, 2000L, 5000L, 10000L, 20000L })
         {
-            var b = new Button { Content = n == total ? "Дәл" : Money.Fmt(n).Replace(" ₸", "").Replace("₸", "").Trim(), Style = (Style)FindResource("GrayChip"), Tag = n };
+            var b = new Button { Content = n == total ? Lng.T("Дәл") : Money.Fmt(n).Replace(" ₸", "").Replace("₸", "").Trim(), Style = (Style)FindResource("GrayChip"), Tag = n };
             b.Click += (_, _) => { Cash.Text = ((long)b.Tag).ToString(); Cash.Focus(); Cash.CaretIndex = Cash.Text.Length; };
             Notes.Children.Add(b);
         }
@@ -65,7 +65,7 @@ public partial class PayWindow : Window
     // Аралас: үш жол (қолма-қол, Kaspi QR, карта), әрқайсысында «Қалғаны» батырмасы
     void BuildMix()
     {
-        string[] names = ["Қолма-қол", "Kaspi QR", "Карта"];
+        string[] names = [Lng.T("Қолма-қол"), "Kaspi QR", Lng.T("Карта")];
         var boxes = new TextBox[3];
         MixRows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         MixRows.ColumnDefinitions.Add(new ColumnDefinition());
@@ -76,7 +76,7 @@ public partial class PayWindow : Window
             var l = new TextBlock { Text = names[i], FontSize = 16, VerticalAlignment = VerticalAlignment.Center };
             var t = NumInput.Only(new TextBox { Style = (Style)FindResource("FormField"), Tag = "0", Margin = new Thickness(0, 0, 0, 8) }, "int");
             t.TextChanged += Amount_Changed;
-            var b = new Button { Content = "Қалғаны", Style = (Style)FindResource("Chip"), Margin = new Thickness(8, 0, 0, 8) };
+            var b = new Button { Content = Lng.T("Қалғаны"), Style = (Style)FindResource("Chip"), Margin = new Thickness(8, 0, 0, 8) };
             var me = t;
             b.Click += (_, _) =>
             {
@@ -103,13 +103,13 @@ public partial class PayWindow : Window
         MixBox.Visibility = mode == "mix" ? Visibility.Visible : Visibility.Collapsed;
         DebtBox.Visibility = mode == "debt" ? Visibility.Visible : Visibility.Collapsed;
         PadHost.Visibility = mode is "qr" or "card" ? Visibility.Collapsed : Visibility.Visible;
-        PhoneLabel.Text = mode == "debt" ? "Нөмір (міндетті):" : "Нөмір:";
+        PhoneLabel.Text = mode == "debt" ? Lng.T("Нөмір (міндетті):") : Lng.T("Нөмір:");
         if (mode == "debt") { MoreBox.Visibility = Visibility.Visible; MoreBtn.Visibility = Visibility.Collapsed; }
-        if (mode == "qr") { OneTitle.Text = "Kaspi QR: " + Money.Fmt(total); OneHint.Text = "Клиент QR арқылы төлегенін тексеріп, «Төлеу» басыңыз."; }
+        if (mode == "qr") { OneTitle.Text = "Kaspi QR: " + Money.Fmt(total); OneHint.Text = Lng.T("Клиент QR арқылы төлегенін тексеріп, «Төлеу» басыңыз."); }
         if (mode == "card")
         {
-            OneTitle.Text = "Карта: " + Money.Fmt(total);
-            OneHint.Text = KaspiPos.Enabled ? "Сома терминалға жіберіледі." : "Терминалда төленгенін тексеріп, «Төлеу» басыңыз.";
+            OneTitle.Text = Lng.T("Карта: ") + Money.Fmt(total);
+            OneHint.Text = KaspiPos.Enabled ? Lng.T("Сома терминалға жіберіледі.") : Lng.T("Терминалда төленгенін тексеріп, «Төлеу» басыңыз.");
         }
         Dispatcher.BeginInvoke(new Action(() => (mode switch { "cash" => Cash, "mix" => mixCash, "debt" => Phone, _ => (Control)OkBtn }).Focus()),
             System.Windows.Threading.DispatcherPriority.Input);
@@ -128,19 +128,19 @@ public partial class PayWindow : Window
             case "mix":
             {
                 long c = V(mixCash), q = V(mixQr), k = V(mixCard), rest = total - c - q - k;
-                if (q + k > total) return (c, q, k, 0, 0, "QR мен карта сомасы чектен аспауы керек");
-                if (rest > 0) return (c, q, k, 0, 0, "Тағы " + Money.Fmt(rest) + " керек");
+                if (q + k > total) return (c, q, k, 0, 0, Lng.T("QR мен карта сомасы чектен аспауы керек"));
+                if (rest > 0) return (c, q, k, 0, 0, Lng.T("Тағы ") + Money.Fmt(rest) + Lng.T(" керек"));
                 return (c, q, k, 0, -rest, null);
             }
             case "debt":
             {
                 long p = Math.Min(V(Prepay), total);
-                return (p, 0, 0, total - p, 0, Digits(Phone.Text).Length < 10 ? "Клиент нөмірін енгізіңіз" : null);
+                return (p, 0, 0, total - p, 0, Digits(Phone.Text).Length < 10 ? Lng.T("Клиент нөмірін енгізіңіз") : null);
             }
             default:
             {
                 long c = Cash.Text.Trim() == "" ? total : V(Cash);
-                if (c < total) return (c, 0, 0, 0, 0, "Тағы " + Money.Fmt(total - c) + " керек");
+                if (c < total) return (c, 0, 0, 0, 0, Lng.T("Тағы ") + Money.Fmt(total - c) + Lng.T(" керек"));
                 return (c, 0, 0, 0, c - total, null);
             }
         }
@@ -154,26 +154,26 @@ public partial class PayWindow : Window
         Brush ink = (Brush)FindResource("Ink"), bg = (Brush)FindResource("PillBg");
         if (mode == "debt")
         {
-            StateLabel.Text = "Қарызға жазылады:"; StateValue.Text = Money.Fmt(r.debt);
+            StateLabel.Text = Lng.T("Қарызға жазылады:"); StateValue.Text = Money.Fmt(r.debt);
             ink = (Brush)FindResource("Red"); bg = (Brush)FindResource("RedBg");
         }
         else if (r.err != null && mode is "cash" or "mix" && !r.err.StartsWith("QR"))
         {
-            StateLabel.Text = "Жетпейді:"; StateValue.Text = Money.Fmt(total - r.cash - r.qr - r.card);
+            StateLabel.Text = Lng.T("Жетпейді:"); StateValue.Text = Money.Fmt(total - r.cash - r.qr - r.card);
             ink = (Brush)FindResource("Red"); bg = (Brush)FindResource("RedBg");
         }
-        else { StateLabel.Text = "Сдача (қайтарым):"; StateValue.Text = Money.Fmt(r.change); }
+        else { StateLabel.Text = Lng.T("Сдача (қайтарым):"); StateValue.Text = Money.Fmt(r.change); }
         StateLabel.Foreground = StateValue.Foreground = ink; StateBox.Background = bg;
         StateBox.Visibility = mode is "qr" or "card" ? Visibility.Collapsed : Visibility.Visible;
 
         if (mode == "mix")
         {
             long done = Math.Min(total, r.cash + r.qr + r.card);
-            MixDone.Text = "Төленді: " + Money.Fmt(done);
-            MixLeft.Text = done >= total ? "Толық" : "Қалды: " + Money.Fmt(total - done);
+            MixDone.Text = Lng.T("Төленді: ") + Money.Fmt(done);
+            MixLeft.Text = done >= total ? Lng.T("Толық") : Lng.T("Қалды: ") + Money.Fmt(total - done);
             MixBar.Width = total > 0 ? Math.Max(0, MixTrack.ActualWidth) * done / total : 0;
         }
-        OkText.Text = mode == "debt" ? "Қарызға жазу" : "Төлеу";
+        OkText.Text = mode == "debt" ? Lng.T("Қарызға жазу") : Lng.T("Төлеу");
     }
 
     static string Digits(string s) => new(s.Where(char.IsDigit).ToArray());
@@ -194,13 +194,13 @@ public partial class PayWindow : Window
             var j = await Api.Call("client.php", new { api = 3, phone = d.Substring(d.Length - 10) }, cts.Token);
             if (cts.IsCancellationRequested) return;
             var c = j["client"];
-            if (c == null) { ClientInfo.Text = "Жаңа клиент"; }
+            if (c == null) { ClientInfo.Text = Lng.T("Жаңа клиент"); }
             else
             {
                 var name = c["name"]?.ToString() ?? "";
                 if (ClientName.Text.Trim() == "" && name != "") ClientName.Text = name;
                 long debt = Money.Parse(c["debt"]?.ToString());
-                ClientInfo.Text = (name == "" ? "Клиент табылды" : name) + (debt > 0 ? " · қазіргі қарызы " + Money.Fmt(debt) : "");
+                ClientInfo.Text = (name == "" ? Lng.T("Клиент табылды") : name) + (debt > 0 ? Lng.T(" · қазіргі қарызы ") + Money.Fmt(debt) : "");
             }
             ClientInfo.Visibility = Visibility.Visible;
         }
@@ -215,10 +215,10 @@ public partial class PayWindow : Window
         // Карта: Kaspi POS терминалы бапталса, сома терминалға жіберіледі
         if (r.card > 0 && KaspiPos.Enabled)
         {
-            OkBtn.IsEnabled = false; Err.Text = "Терминалда төлемді күтуде…"; Err.Visibility = Visibility.Visible;
+            OkBtn.IsEnabled = false; Err.Text = Lng.T("Терминалда төлемді күтуде…"); Err.Visibility = Visibility.Visible;
             var (ok, msg) = await KaspiPos.Pay(r.card);
             OkBtn.IsEnabled = true;
-            if (!ok) { Err.Text = "Терминал: " + msg; return; }
+            if (!ok) { Err.Text = Lng.T("Терминал: ") + msg; return; }
         }
 
         var phone = Digits(Phone.Text);

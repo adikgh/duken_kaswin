@@ -1,7 +1,7 @@
 <Window x:Class="BerikKassa.Views.PayWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:l="clr-namespace:BerikKassa.Core"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Сақтау" Style="{StaticResource Drawer}" WindowStartupLocation="Manual" PreviewKeyDown="Window_PreviewKeyDown">
+        Title="{l:T 'Сақтау'}" Style="{StaticResource Drawer}" WindowStartupLocation="Manual" PreviewKeyDown="Window_PreviewKeyDown">
   <!-- Веб-кассаның төлем панелі (.acc_drw): нөмір → қосымша → төлем түрі → клиент берді → сдача; төменде жалпы сома мен «Төлеу» -->
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition /></Grid.ColumnDefinitions>
@@ -9,7 +9,7 @@
     <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="20,18,20,20">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top">
-          <TextBlock Text="Төлеуге" FontSize="14" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{l:T 'Төлеуге'}" FontSize="14" Foreground="{StaticResource Muted}" />
           <TextBlock x:Name="BigTotal" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0" />
         </StackPanel>
         <ContentControl x:Name="PadHost" VerticalAlignment="Bottom" Focusable="False" />
@@ -21,13 +21,13 @@
       <StackPanel>
         <DockPanel Margin="0,0,0,14">
           <TextBlock DockPanel.Dock="Right" x:Name="TotalText" FontSize="20" />
-          <TextBlock Text="Жалпы ақшасы:" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:T 'Жалпы ақшасы:'}" FontSize="20" FontWeight="SemiBold" />
         </DockPanel>
         <TextBlock x:Name="Err" Foreground="{StaticResource Red}" TextWrapping="Wrap" Margin="0,0,0,10" FontSize="14" Visibility="Collapsed" />
         <Button x:Name="OkBtn" Style="{StaticResource WebBtn}" Height="54" FontSize="17" Click="Ok_Click">
           <StackPanel Orientation="Horizontal">
             <Viewbox Width="20" Height="20" Margin="0,0,12,0"><Path Data="{StaticResource IcCheck}" Style="{StaticResource Ic}" Stroke="White" StrokeThickness="2.6" /></Viewbox>
-            <TextBlock x:Name="OkText" Text="Төлеу" />
+            <TextBlock x:Name="OkText" Text="{l:T 'Төлеу'}" />
           </StackPanel>
         </Button>
       </StackPanel>
@@ -36,7 +36,7 @@
     <ScrollViewer PanningMode="VerticalOnly" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="32,16,32,12">
         <!-- Нөмір (міндетті емес; қарызға — міндетті) -->
-        <TextBlock x:Name="PhoneLabel" Text="Нөмір:" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock x:Name="PhoneLabel" Text="{l:T 'Нөмір:'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
         <TextBox x:Name="Phone" Style="{StaticResource FormField}" Tag="8 (700) 000-00-00" TextChanged="Phone_Changed" />
         <TextBlock x:Name="ClientInfo" FontSize="13" Foreground="{StaticResource GreenInk}" Margin="2,6,0,0" Visibility="Collapsed" />
 
@@ -46,44 +46,44 @@
             <ControlTemplate TargetType="Button">
               <Grid Background="Transparent">
                 <Rectangle StrokeDashArray="4 3" Stroke="#D0D5CE" StrokeThickness="1" RadiusX="10" RadiusY="10" />
-                <TextBlock Text="+  Қосымша ақпарат" Foreground="{StaticResource GreenInk}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T '+  Қосымша ақпарат'}" Foreground="{StaticResource GreenInk}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
             </ControlTemplate>
           </Button.Template>
         </Button>
         <StackPanel x:Name="MoreBox" Visibility="Collapsed" Margin="0,16,0,0">
-          <TextBlock Text="Клиент аты:" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-          <TextBox x:Name="ClientName" Style="{StaticResource FormField}" Tag="Аты-жөні" />
+          <TextBlock Text="{l:T 'Клиент аты:'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+          <TextBox x:Name="ClientName" Style="{StaticResource FormField}" Tag="{l:T 'Аты-жөні'}" />
         </StackPanel>
 
         <!-- Төлем (.pm_box) -->
         <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16,0,16,12" Margin="0,14,0,0">
           <StackPanel>
             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14,0,12" Margin="0,0,0,14">
-              <TextBlock Text="Төлем" FontSize="17" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T 'Төлем'}" FontSize="17" FontWeight="SemiBold" />
             </Border>
             <UniformGrid Columns="5" Margin="0,0,-8,0">
               <RadioButton x:Name="MCash" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" IsChecked="True" Tag="#0EA768">
-                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcCash}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="Қолма-қол" Margin="0,4,0,0" /></StackPanel>
+                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcCash}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="{l:T 'Қолма-қол'}" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>
               <RadioButton x:Name="MQr" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" Tag="#DC2626">
                 <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcQr}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="Kaspi QR" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>
               <RadioButton x:Name="MCard" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" Tag="#0EA768">
-                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcCard}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="Карта" Margin="0,4,0,0" /></StackPanel>
+                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcCard}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="{l:T 'Карта'}" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>
               <RadioButton x:Name="MMix" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" Tag="#7C3AED">
-                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcMix}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="Аралас" Margin="0,4,0,0" /></StackPanel>
+                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcMix}" Style="{StaticResource Ic}" /></Viewbox><TextBlock Text="{l:T 'Аралас'}" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>
               <RadioButton x:Name="MDebt" Style="{StaticResource PayTile}" GroupName="pm" Checked="Mode_Checked" Tag="#DC2626">
-                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcDebt}" Style="{StaticResource Ic}" StrokeThickness="1.5" /></Viewbox><TextBlock Text="Қарызға" Margin="0,4,0,0" /></StackPanel>
+                <StackPanel><Viewbox Width="24" Height="22"><Path Data="{StaticResource IcDebt}" Style="{StaticResource Ic}" StrokeThickness="1.5" /></Viewbox><TextBlock Text="{l:T 'Қарызға'}" Margin="0,4,0,0" /></StackPanel>
               </RadioButton>
             </UniformGrid>
 
             <!-- Қолма-қол (.pm_cash) -->
             <StackPanel x:Name="CashBox" Margin="0,18,0,0">
-              <TextBlock Text="Клиент берді:" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <TextBox x:Name="Cash" Style="{StaticResource FormField}" Tag="Дәл сома" TextChanged="Amount_Changed" />
+              <TextBlock Text="{l:T 'Клиент берді:'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+              <TextBox x:Name="Cash" Style="{StaticResource FormField}" Tag="{l:T 'Дәл сома'}" TextChanged="Amount_Changed" />
               <UniformGrid x:Name="Notes" Columns="6" Rows="1" Margin="0,8,-6,0" />
             </StackPanel>
 
@@ -109,7 +109,7 @@
 
             <!-- Қарызға (.debt_box): қазір төленетін бөлігі -->
             <StackPanel x:Name="DebtBox" Visibility="Collapsed" Margin="0,18,0,0">
-              <TextBlock Text="Қазір төленеді (қолма-қол, болмаса 0):" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+              <TextBlock Text="{l:T 'Қазір төленеді (қолма-қол, болмаса 0):'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
               <TextBox x:Name="Prepay" Style="{StaticResource FormField}" Tag="0" TextChanged="Amount_Changed" />
             </StackPanel>
 
@@ -117,7 +117,7 @@
             <Border x:Name="StateBox" CornerRadius="10" Padding="14,0" Height="56" Margin="0,10,0,0" Background="{StaticResource PillBg}">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Right" x:Name="StateValue" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
-                <TextBlock x:Name="StateLabel" Text="Сдача (қайтарым):" FontSize="15" VerticalAlignment="Center" />
+                <TextBlock x:Name="StateLabel" Text="{l:T 'Сдача (қайтарым):'}" FontSize="15" VerticalAlignment="Center" />
               </DockPanel>
             </Border>
           </StackPanel>

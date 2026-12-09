@@ -31,7 +31,7 @@ public static class Receipt
         var p = new EscPos(Cols);
         p.Center().Bold().Line(Db.Get("company_name", "Berik")).Bold(false);
         var br = Db.Get("branch_name"); if (br != "") p.Line(br);
-        p.Line(Core.RCode.Ok(s.rc) ? $"Чек № {Core.RCode.Short(s.rc)}" : $"Чек № {s.n}").Line(s.dt ?? "").Center(false).Sep();
+        p.Line(Core.RCode.Ok(s.rc) ? Lng.F("Чек № {0}", Core.RCode.Short(s.rc)) : Lng.F("Чек № {0}", s.n)).Line(s.dt ?? "").Center(false).Sep();
         int i = 0;
         foreach (var it in items)
         {
@@ -40,14 +40,14 @@ public static class Receipt
             p.Pair($"   {q} x {it.price:#,0}", $"{it.sum:#,0}");
         }
         p.Sep();
-        if (s.disc > 0) p.Pair("Жеңілдік", "-" + s.disc.ToString("#,0"));
-        p.Bold().Big().Pair("ЖИЫНЫ", s.total.ToString("#,0")).Big(false).Bold(false);
-        if (s.cash > 0) p.Pair("Қолма-қол", s.cash.ToString("#,0"));
+        if (s.disc > 0) p.Pair(Lng.T("Жеңілдік"), "-" + s.disc.ToString("#,0"));
+        p.Bold().Big().Pair(Lng.T("ЖИЫНЫ"), s.total.ToString("#,0")).Big(false).Bold(false);
+        if (s.cash > 0) p.Pair(Lng.T("Қолма-қол"), s.cash.ToString("#,0"));
         if (s.qr > 0) p.Pair("Kaspi QR", s.qr.ToString("#,0"));
-        if (s.card > 0) p.Pair("Карта", s.card.ToString("#,0"));
-        if (s.debt > 0) p.Pair("Қарызға", s.debt.ToString("#,0"));
-        if (s.chg > 0) p.Pair("Қайтарым", s.chg.ToString("#,0"));
-        if (!string.IsNullOrEmpty(s.ph)) p.Pair("Клиент", s.ph!);
+        if (s.card > 0) p.Pair(Lng.T("Карта"), s.card.ToString("#,0"));
+        if (s.debt > 0) p.Pair(Lng.T("Қарызға"), s.debt.ToString("#,0"));
+        if (s.chg > 0) p.Pair(Lng.T("Қайтарым"), s.chg.ToString("#,0"));
+        if (!string.IsNullOrEmpty(s.ph)) p.Pair(Lng.T("Клиент"), s.ph!);
         p.Sep().Center().Line("Рақмет! Спасибо за покупку!");
         // Чек коды штрихкодпен: сканерлесе кассада сол чек ашылады (қайта басу, қайтару)
         if (Core.RCode.Ok(s.rc)) p.Line().Code128(s.rc!);
@@ -61,20 +61,20 @@ public static class Receipt
         if (string.IsNullOrEmpty(Printer)) return;
         var p = new EscPos(Cols);
         p.Center().Bold().Line(title).Bold(false).Line(Db.Get("company_name")).Line(Db.Now()).Center(false).Sep();
-        p.Pair("Сатылым саны", r.Orders.ToString());
-        p.Pair("Түсім", r.Total.ToString("#,0"));
-        p.Pair("  қолма-қол", r.Cash.ToString("#,0"));
+        p.Pair(Lng.T("Сатылым саны"), r.Orders.ToString());
+        p.Pair(Lng.T("Түсім"), r.Total.ToString("#,0"));
+        p.Pair(Lng.T("  қолма-қол"), r.Cash.ToString("#,0"));
         p.Pair("  Kaspi QR", r.Qr.ToString("#,0"));
-        p.Pair("  карта", r.Card.ToString("#,0"));
-        p.Pair("  қарызға", r.Debt.ToString("#,0"));
-        p.Pair("Жеңілдік", r.Discount.ToString("#,0"));
+        p.Pair(Lng.T("  карта"), r.Card.ToString("#,0"));
+        p.Pair(Lng.T("  қарызға"), r.Debt.ToString("#,0"));
+        p.Pair(Lng.T("Жеңілдік"), r.Discount.ToString("#,0"));
         p.Sep();
-        p.Pair("Ашылудағы ақша", r.OpeningCash.ToString("#,0"));
-        p.Pair("Енгізілді", r.CashIn.ToString("#,0"));
-        p.Pair("Алынды", r.CashOut.ToString("#,0"));
-        p.Pair("Қайтарылды", r.CashRet.ToString("#,0"));
-        p.Bold().Pair("Жәшікте болуы керек", r.ExpectedCash.ToString("#,0")).Bold(false);
-        if (counted >= 0) { p.Pair("Санағанда", counted.ToString("#,0")); p.Pair("Айырма", (counted - r.ExpectedCash).ToString("#,0")); }
+        p.Pair(Lng.T("Ашылудағы ақша"), r.OpeningCash.ToString("#,0"));
+        p.Pair(Lng.T("Енгізілді"), r.CashIn.ToString("#,0"));
+        p.Pair(Lng.T("Алынды"), r.CashOut.ToString("#,0"));
+        p.Pair(Lng.T("Қайтарылды"), r.CashRet.ToString("#,0"));
+        p.Bold().Pair(Lng.T("Жәшікте болуы керек"), r.ExpectedCash.ToString("#,0")).Bold(false);
+        if (counted >= 0) { p.Pair(Lng.T("Санағанда"), counted.ToString("#,0")); p.Pair(Lng.T("Айырма"), (counted - r.ExpectedCash).ToString("#,0")); }
         p.Cut();
         RawPrinter.Send(Printer, p.Bytes());
     }

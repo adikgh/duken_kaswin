@@ -1,4 +1,4 @@
-﻿using BerikKassa.Data;
+using BerikKassa.Data;
 using Microsoft.Data.Sqlite;
 using System.Text.Json.Nodes;
 using BerikKassa.Sync;
@@ -19,7 +19,7 @@ public class OrderLine
     public double Left => Math.Max(0, Qty - Returned);
     public long Unit => Qty > 0 ? (long)Math.Round(Sum / Qty) : Price;
     public string? UnitName { get; set; }
-    public string QtyText => Weight is double w ? w.ToString("0.###") + " " + (UnitName ?? "кг") : Qty.ToString("0.###") + " шт";
+    public string QtyText => Weight is double w ? w.ToString("0.###") + " " + (UnitName ?? Lng.T("кг")) : Qty.ToString("0.###") + Lng.T(" шт");
 }
 
 public class OrderView
@@ -53,10 +53,10 @@ public class OrderView
         get
         {
             var p = new List<string>();
-            if (Cash > 0) p.Add("Қолма-қол");
+            if (Cash > 0) p.Add(Lng.T("Қолма-қол"));
             if (Qr > 0) p.Add("Kaspi QR");
-            if (Card > 0) p.Add("Карта");
-            if (Debt > 0) p.Add("Қарызға");
+            if (Card > 0) p.Add(Lng.T("Карта"));
+            if (Debt > 0) p.Add(Lng.T("Қарызға"));
             return p.Count == 0 ? "—" : string.Join(" + ", p);
         }
     }
@@ -105,11 +105,11 @@ public static class Orders
         {
             get
             {
-                if (Kind == "debt") return "Қарыз";
+                if (Kind == "debt") return Lng.T("Қарыз");
                 var p = new List<string>();
-                if (Kind == "mixed") { if (Cash > 0) p.Add("Қолма-қол " + Money.Fmt(Cash)); if (Qr > 0) p.Add("Kaspi QR " + Money.Fmt(Qr)); if (Card > 0) p.Add("Карта " + Money.Fmt(Card)); }
-                else p.Add(Kind == "qr" ? "Kaspi QR" : Kind == "transfer" ? "Карта" : "Қолма-қол");
-                if (Debt > 0) p.Add("Қарыз " + Money.Fmt(Debt));
+                if (Kind == "mixed") { if (Cash > 0) p.Add(Lng.T("Қолма-қол ") + Money.Fmt(Cash)); if (Qr > 0) p.Add("Kaspi QR " + Money.Fmt(Qr)); if (Card > 0) p.Add(Lng.T("Карта ") + Money.Fmt(Card)); }
+                else p.Add(Kind == "qr" ? "Kaspi QR" : Kind == "transfer" ? Lng.T("Карта") : Lng.T("Қолма-қол"));
+                if (Debt > 0) p.Add(Lng.T("Қарыз ") + Money.Fmt(Debt));
                 return string.Join(" · ", p);
             }
         }
@@ -260,7 +260,7 @@ public static class Orders
         var names = v.Lines.GroupBy(l => l.ItemUuid ?? "").ToDictionary(g => g.Key, g => g.First().Name);
         foreach (var r in j["returns"]?.AsArray() ?? [])
         {
-            var items = string.Join(", ", (r!["items"]?.AsArray() ?? []).Select(i => (names.TryGetValue(i!["order_product_uuid"]?.ToString() ?? "", out var nm) ? nm : "Тауар") + " × " + i["qty"]));
+            var items = string.Join(", ", (r!["items"]?.AsArray() ?? []).Select(i => (names.TryGetValue(i!["order_product_uuid"]?.ToString() ?? "", out var nm) ? nm : Lng.T("Тауар")) + " × " + i["qty"]));
             var rdt = DateTime.TryParse(r["ins_dt"]?.ToString(), out var rd) ? (rd + ServerShift).ToString("yyyy-MM-dd HH:mm:ss") : "";
             v.Returns.Add(new OrderView.Ret(L(r["number"]), rdt, L(r["total"]), items, false));
         }

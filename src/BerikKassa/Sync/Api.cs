@@ -51,10 +51,10 @@ public class ApiError(string code, int status, JsonNode? body = null) : Exceptio
 
     public string Human => Code switch
     {
-        "bad_code" => "Компания коды қате",
-        "too_many" => "Тым көп әрекет, 10 минуттан кейін қайталаңыз",
-        "plan" => "Тарифте офлайн касса жоқ немесе мерзімі өтті",
-        "bad_token" or "no_token" => "Құрылғы байланысы үзілді, қайта қосыңыз",
-        _ => "Сервер қатесі: " + Code,
+        "bad_code" => Lng.T("Компания коды қате"),
+        "too_many" => Lng.T("Тым көп әрекет, 10 минуттан кейін қайталаңыз"),
+        "plan" => Lng.T("Тарифте офлайн касса жоқ немесе мерзімі өтті"),
+        "bad_token" or "no_token" => Lng.T("Құрылғы байланысы үзілді, қайта қосыңыз"),
+        _ => Lng.T("Сервер қатесі: ") + Code,
     };
 }

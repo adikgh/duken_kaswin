@@ -35,7 +35,7 @@ public static class Store
         return Db.Query(c, sql, r =>
         {
             var t = $"№ {r.Long(1)}   {r.Str(2)?.Substring(debtOnly ? 5 : 11, debtOnly ? 11 : 5)}   {Money.Fmt(r.Long(3))}";
-            if (r.Long(4) > 0) t += $"   қарыз {Money.Fmt(r.Long(4))}  {r.Str(6)} {r.Str(5)}";
+            if (r.Long(4) > 0) t += Lng.F("   қарыз {0}  {1} {2}", Money.Fmt(r.Long(4)), r.Str(6), r.Str(5));
             return new SaleRow(r.Str(0)!, t.TrimEnd());
         }, ("$d", day + " 06:00:00"));
     }
@@ -104,7 +104,7 @@ public static class Store
     {
         using var c = Db.Open();
         var all = Db.Query(c, "SELECT id, user_id, name, ifnull(position_id, 0) FROM staff WHERE archive = 0 ORDER BY name",
-            r => (new Staff { Id = r.Long(0), UserId = r.Long(1), Name = r.Str(2) ?? "" }, r.Long(3) switch { 4 => "Менеджер", 5 => "Кассир", _ => "Қызметкер" }, r.Long(3)));
+            r => (new Staff { Id = r.Long(0), UserId = r.Long(1), Name = r.Str(2) ?? "" }, r.Long(3) switch { 4 => Lng.T("Менеджер"), 5 => Lng.T("Кассир"), _ => Lng.T("Қызметкер") }, r.Long(3)));
         var cash = all.Where(x => x.Item3 is 4 or 5).ToList();
         return cash.Count > 0 ? cash : all;
     }

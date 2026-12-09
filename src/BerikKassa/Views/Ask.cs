@@ -42,7 +42,7 @@ public static class Ask
         body.Children.Add(box);
         if (pad != null) body.Children.Add(pad);
         Window w = null!;
-        body.Children.Add(Ok("Сақтау", () => w.DialogResult = true));
+        body.Children.Add(Ok(Lng.T("Сақтау"), () => w.DialogResult = true));
         w = Shell(owner, title, body);
         w.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
         return w.ShowDialog() == true ? box.Text : null;
@@ -101,7 +101,7 @@ public static class Ask
         var sumBox = new Border
         {
             Background = R<Brush>("GreenBg"), CornerRadius = new CornerRadius(12), Padding = new Thickness(20, 12, 20, 12), Margin = new Thickness(0, 10, 0, 0),
-            Child = new DockPanel { Children = { new TextBlock { Text = "Сомасы", FontSize = 18, Foreground = R<Brush>("GreenInk"), VerticalAlignment = VerticalAlignment.Center } } },
+            Child = new DockPanel { Children = { new TextBlock { Text = Lng.T("Сомасы"), FontSize = 18, Foreground = R<Brush>("GreenInk"), VerticalAlignment = VerticalAlignment.Center } } },
         };
         DockPanel.SetDock(sum, Dock.Right);
         ((DockPanel)sumBox.Child).Children.Insert(0, sum);
@@ -113,7 +113,7 @@ public static class Ask
         Window w = null!;
         var err = new TextBlock { Foreground = R<Brush>("Red"), Margin = new Thickness(0, 8, 0, 0) };
         body.Children.Add(err);
-        body.Children.Add(Ok("Себетке қосу", () => { if (Cur() > 0) w.DialogResult = true; else err.Text = "Мөлшерін енгізіңіз"; }));
+        body.Children.Add(Ok(Lng.T("Себетке қосу"), () => { if (Cur() > 0) w.DialogResult = true; else err.Text = Lng.T("Мөлшерін енгізіңіз"); }));
         w = Shell(owner, name, body, 500);
         w.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
         return w.ShowDialog() == true ? Math.Round(Cur(), 3) : null;
@@ -132,9 +132,10 @@ public static class Ask
     }
 
     // Тізімнен таңдау: әр жол — үлкен ақ батырма
-    public static int Choose(Window owner, string title, List<string> items, string okText = "Ашу")
+    public static int Choose(Window owner, string title, List<string> items, string? okText = null)
     {
-        if (items.Count == 0) { Toast(owner, "Бос"); return -1; }
+        okText ??= Lng.T("Ашу");
+        if (items.Count == 0) { Toast(owner, Lng.T("Бос")); return -1; }
         int pick = -1;
         Window w = null!;
         var list = new StackPanel();
@@ -156,11 +157,11 @@ public static class Ask
         if (Store.Can(who, flag)) return true;
         while (true)
         {
-            var pin = Text(owner, title, "Рұқсат жоқ. Директор не менеджер PIN-кодын енгізіңіз", "", "int");
+            var pin = Text(owner, title, Lng.T("Рұқсат жоқ. Директор не менеджер PIN-кодын енгізіңіз"), "", "int");
             if (pin == null) return false;
             var s = Store.StaffByPin(pin.Trim());
             if (s != null && Store.Can(s, flag)) return true;
-            Toast(owner, s == null ? "PIN дұрыс емес" : s.Name + ": бұл әрекетке рұқсат жоқ");
+            Toast(owner, s == null ? Lng.T("PIN дұрыс емес") : s.Name + Lng.T(": бұл әрекетке рұқсат жоқ"));
         }
     }
 
@@ -173,25 +174,25 @@ public static class Ask
         System.Windows.Automation.AutomationProperties.SetAutomationId(name, "FreeName");
         System.Windows.Automation.AutomationProperties.SetAutomationId(price, "FreePrice");
         var body = new StackPanel();
-        body.Children.Add(Label(hint ?? "Тізімде жоқ тауар: бағасын жазыңыз"));
-        body.Children.Add(Label("Атауы (міндетті емес)"));
+        body.Children.Add(Label(hint ?? Lng.T("Тізімде жоқ тауар: бағасын жазыңыз")));
+        body.Children.Add(Label(Lng.T("Атауы (міндетті емес)")));
         body.Children.Add(name);
-        body.Children.Add(Label("Бағасы, ₸", 12));
+        body.Children.Add(Label(Lng.T("Бағасы, ₸"), 12));
         body.Children.Add(price);
         body.Children.Add(Numpad.For(price));
         Window w = null!;
-        body.Children.Add(Ok("Қосу", () =>
+        body.Children.Add(Ok(Lng.T("Қосу"), () =>
         {
-            if (!TryNum(price.Text, out var v) || v <= 0 || v > 100000000) { Toast(w, "Бағасын жазыңыз"); price.Focus(); return; }
+            if (!TryNum(price.Text, out var v) || v <= 0 || v > 100000000) { Toast(w, Lng.T("Бағасын жазыңыз")); price.Focus(); return; }
             w.DialogResult = true;
         }));
-        w = Shell(owner, "Еркін баға", body);
+        w = Shell(owner, Lng.T("Еркін баға"), body);
         w.Loaded += (_, _) => price.Focus();
         if (w.ShowDialog() != true) return null;
         var n = System.Text.RegularExpressions.Regex.Replace(name.Text.Trim(), @"\s+", " ");
         if (n.Length > 80) n = n.Substring(0, 80);
         TryNum(price.Text, out var pv);
-        return (n == "" ? "Әмбебап тауар" : n, (long)Math.Round(pv));
+        return (n == "" ? Lng.T("Әмбебап тауар") : n, (long)Math.Round(pv));
     }
 
     // Жеңілдік: бір жол дайын батырма [Жоқ] [5%] [10%] [15%] [20%] [Басқа]. Дайынын басса — бірден қолданылады.
@@ -205,7 +206,7 @@ public static class Ask
         void Info(long d)
         {
             info.Inlines.Clear();
-            info.Inlines.Add(new System.Windows.Documents.Run("Сома " + Money.Fmt(subtotal)) { Foreground = R<Brush>("Muted") });
+            info.Inlines.Add(new System.Windows.Documents.Run(Lng.T("Сома ") + Money.Fmt(subtotal)) { Foreground = R<Brush>("Muted") });
             if (d > 0) info.Inlines.Add(new System.Windows.Documents.Run("  −" + Money.Fmt(d)) { Foreground = R<Brush>("Red") });
             info.Inlines.Add(new System.Windows.Documents.Run("  →  " + Money.Fmt(subtotal - d)) { FontWeight = FontWeights.Bold });
         }
@@ -215,7 +216,7 @@ public static class Ask
         long Pct(int p) => (long)Math.Round(subtotal * p / 100.0);
         var chips = new System.Windows.Controls.Primitives.UniformGrid { Columns = 6, Margin = new Thickness(0, 0, -8, 0) };
         var other = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
-        foreach (var (t, p) in new[] { ("Жоқ", 0), ("5%", 5), ("10%", 10), ("15%", 15), ("20%", 20), ("Басқа", -1) })
+        foreach (var (t, p) in new[] { (Lng.T("Жоқ"), 0), ("5%", 5), ("10%", 10), ("15%", 15), ("20%", 20), (Lng.T("Басқа"), -1) })
         {
             var rb = new RadioButton { Style = R<Style>("Seg"), Padding = new Thickness(2, 0, 2, 0), GroupName = "disc", Content = t,
                 IsChecked = p >= 0 ? current == Pct(p) && (p > 0 || current == 0) : false };
@@ -248,10 +249,10 @@ public static class Ask
         other.Children.Add(kind);
         other.Children.Add(box);
         other.Children.Add(Numpad.For(box));
-        other.Children.Add(Ok("Қолдану", () => { result = Calc(); w.DialogResult = true; }));
+        other.Children.Add(Ok(Lng.T("Қолдану"), () => { result = Calc(); w.DialogResult = true; }));
         body.Children.Add(other);
 
-        w = Shell(owner, "Жеңілдік", body, 480);
+        w = Shell(owner, Lng.T("Жеңілдік"), body, 480);
         other.IsVisibleChanged += (_, _) => { if (other.IsVisible) box.Focus(); };
         return w.ShowDialog() == true ? result : null;
     }

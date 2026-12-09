@@ -67,8 +67,8 @@ public class CustomerWindow : Window
     {
         if (thanks && cart.Count == 0) return;
         thanks = false;
-        small.Text = cart.Count > 0 ? "Жиыны" : "Қош келдіңіз!"; big.Text = cart.Count > 0 ? cart.TotalText : "";
+        small.Text = cart.Count > 0 ? Lng.T("Жиыны") : Lng.T("Қош келдіңіз!"); big.Text = cart.Count > 0 ? cart.TotalText : "";
     }
-    public void ShowPay(long total) { small.Text = "Төлеуге"; big.Text = Money.Fmt(total); }
-    public void ShowThanks(long change) { thanks = true; small.Text = change > 0 ? "Қайтарым " + Money.Fmt(change) : ""; big.Text = "Рақмет!"; }
+    public void ShowPay(long total) { small.Text = Lng.T("Төлеуге"); big.Text = Money.Fmt(total); }
+    public void ShowThanks(long change) { thanks = true; small.Text = change > 0 ? Lng.T("Қайтарым ") + Money.Fmt(change) : ""; big.Text = Lng.T("Рақмет!"); }
 }

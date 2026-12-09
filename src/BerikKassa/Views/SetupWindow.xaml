@@ -1,7 +1,7 @@
 ﻿<Window x:Class="BerikKassa.Views.SetupWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:l="clr-namespace:BerikKassa.Core"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Berik Duken: қосу" Width="460" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        Title="{l:T 'Berik Duken: қосу'}" Width="460" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize" Style="{StaticResource Win}">
   <Border Style="{StaticResource CardBox}" Margin="20" Padding="24">
     <StackPanel>
@@ -11,20 +11,20 @@
           <Run Text="BERIK" /><Run Text=" DUKEN" Foreground="{StaticResource Green}" />
         </TextBlock>
       </StackPanel>
-      <TextBlock Text="Кассаны дүкенге қосу" FontSize="24" FontWeight="Bold" />
-      <TextBlock Text="Сервер мен компания кодын жазыңыз. Кейін касса интернетсіз де жұмыс істейді." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,18" />
-      <TextBlock Text="Сервер" Style="{StaticResource MutedText}" Margin="0,0,0,6" />
+      <TextBlock Text="{l:T 'Кассаны дүкенге қосу'}" FontSize="24" FontWeight="Bold" />
+      <TextBlock Text="{l:T 'Сервер мен компания кодын жазыңыз. Кейін касса интернетсіз де жұмыс істейді.'}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,18" />
+      <TextBlock Text="{l:T 'Сервер'}" Style="{StaticResource MutedText}" Margin="0,0,0,6" />
       <TextBox x:Name="Server" Style="{StaticResource Field}" Text="https://kasd.gprog.kz" />
-      <TextBlock Text="Компания коды" Style="{StaticResource MutedText}" Margin="0,14,0,6" />
+      <TextBlock Text="{l:T 'Компания коды'}" Style="{StaticResource MutedText}" Margin="0,14,0,6" />
       <TextBox x:Name="Code" Style="{StaticResource Field}" />
-      <TextBlock Text="Касса аты" Style="{StaticResource MutedText}" Margin="0,14,0,6" />
-      <TextBox x:Name="DevName" Style="{StaticResource Field}" Text="Касса 1" />
+      <TextBlock Text="{l:T 'Касса аты'}" Style="{StaticResource MutedText}" Margin="0,14,0,6" />
+      <TextBox x:Name="DevName" Style="{StaticResource Field}" Text="{l:T 'Касса 1'}" />
       <StackPanel x:Name="BranchBox" Visibility="Collapsed" Margin="0,14,0,0">
-        <TextBlock Text="Точка" Style="{StaticResource MutedText}" Margin="0,0,0,6" />
+        <TextBlock Text="{l:T 'Точка'}" Style="{StaticResource MutedText}" Margin="0,0,0,6" />
         <ComboBox x:Name="Branch" DisplayMemberPath="Name" FontSize="16" Padding="8" />
       </StackPanel>
       <TextBlock x:Name="Err" Foreground="{StaticResource Red}" TextWrapping="Wrap" Margin="0,12,0,0" />
-      <Button x:Name="Go" Content="Қосу" Style="{StaticResource Primary}" Margin="0,16,0,0" Padding="16,14" Click="Go_Click" IsDefault="True" />
+      <Button x:Name="Go" Content="{l:T 'Қосу'}" Style="{StaticResource Primary}" Margin="0,16,0,0" Padding="16,14" Click="Go_Click" IsDefault="True" />
     </StackPanel>
   </Border>
 </Window>

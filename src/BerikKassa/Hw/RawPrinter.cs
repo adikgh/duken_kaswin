@@ -8,7 +8,7 @@ namespace BerikKassa.Hw;
 public static class RawPrinter
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    class DOCINFO { public string pDocName = "Berik чек"; public string? pOutputFile; public string pDataType = "RAW"; }
+    class DOCINFO { public string pDocName = Lng.T("Berik чек"); public string? pOutputFile; public string pDataType = "RAW"; }
 
     [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool OpenPrinter(string name, out IntPtr h, IntPtr d);
     [DllImport("winspool.drv", SetLastError = true)] static extern bool ClosePrinter(IntPtr h);
@@ -20,10 +20,10 @@ public static class RawPrinter
 
     public static void Send(string printer, byte[] data)
     {
-        if (!OpenPrinter(printer, out var h, IntPtr.Zero)) throw new InvalidOperationException("Принтер табылмады: " + printer);
+        if (!OpenPrinter(printer, out var h, IntPtr.Zero)) throw new InvalidOperationException(Lng.T("Принтер табылмады: ") + printer);
         try
         {
-            if (StartDocPrinter(h, 1, new DOCINFO()) == 0) throw new InvalidOperationException("Принтер басуды бастамады");
+            if (StartDocPrinter(h, 1, new DOCINFO()) == 0) throw new InvalidOperationException(Lng.T("Принтер басуды бастамады"));
             StartPagePrinter(h);
             WritePrinter(h, data, data.Length, out _);
             EndPagePrinter(h);

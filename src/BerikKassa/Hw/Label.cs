@@ -176,7 +176,7 @@ public static class Label
     public static void Print(IList<LabelItem> items)
     {
         var pr = Printer;
-        if (pr == "") throw new InvalidOperationException("Жапсырма принтері таңдалмаған: Мәзір → Баптаулар");
+        if (pr == "") throw new InvalidOperationException(Lng.T("Жапсырма принтері таңдалмаған: Мәзір → Баптаулар"));
         var list = items.Where(i => i.Qty > 0).ToList();
         if (list.Count == 0) return;
         var key = SizeKey;
@@ -187,10 +187,10 @@ public static class Label
         int n = 0;
         using var doc = new PrintDocument();
         doc.PrinterSettings.PrinterName = pr;
-        if (!doc.PrinterSettings.IsValid) throw new InvalidOperationException("Принтер табылмады: " + pr);
+        if (!doc.PrinterSettings.IsValid) throw new InvalidOperationException(Lng.T("Принтер табылмады: ") + pr);
         if (ToFile != null) { doc.PrinterSettings.PrintToFile = true; doc.PrinterSettings.PrintFileName = ToFile; }
         doc.PrintController = new StandardPrintController(); // «Басылып жатыр» терезесі шықпайды
-        doc.DocumentName = "Berik жапсырма";
+        doc.DocumentName = Lng.T("Berik жапсырма");
         doc.DefaultPageSettings.PaperSize = new PaperSize("Berik " + key, (int)Math.Round(z.W / 25.4 * 100), (int)Math.Round(z.H / 25.4 * 100));
         doc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
         doc.DefaultPageSettings.Landscape = false;

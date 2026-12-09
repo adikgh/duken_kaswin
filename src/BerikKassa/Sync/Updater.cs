@@ -41,7 +41,7 @@ public static class Updater
             if (i >= 0) Db.Set("update_done", Api.Ver);
             Clean();
             i = Array.IndexOf(args, "--update-failed");
-            if (i >= 0 && i + 1 < args.Length) { Db.Set("update_skip", args[i + 1]); Error = "Жаңа нұсқа " + args[i + 1] + " ашылмады, бұрынғы нұсқа қайтарылды"; }
+            if (i >= 0 && i + 1 < args.Length) { Db.Set("update_skip", args[i + 1]); Error = Lng.T("Жаңа нұсқа ") + args[i + 1] + Lng.T(" ашылмады, бұрынғы нұсқа қайтарылды"); }
         }
         catch { }
         timer = new System.Threading.Timer(_ => _ = Check(), null, TimeSpan.FromSeconds(20), TimeSpan.FromMinutes(30));
@@ -116,7 +116,7 @@ public static class Updater
             req.Headers.Add("X-Device-Token", Api.Token); req.Headers.Add("X-App-Ver", Api.Ver);
             using (var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead))
             {
-                if (!res.IsSuccessStatusCode) throw new Exception("жүктеу қатесі " + (int)res.StatusCode);
+                if (!res.IsSuccessStatusCode) throw new Exception(Lng.T("жүктеу қатесі ") + (int)res.StatusCode);
                 var total = res.Content.Headers.ContentLength ?? (long?)l["size"]?.GetValue<long>() ?? 0;
                 using var src = await res.Content.ReadAsStreamAsync();
                 using var dst = File.Create(zip + ".part");
@@ -133,7 +133,7 @@ public static class Updater
             using (var f = File.OpenRead(zip + ".part"))
             {
                 var got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                if (want.Length != 64 || got != want) throw new Exception("файл бүлінген (sha256)");
+                if (want.Length != 64 || got != want) throw new Exception(Lng.T("файл бүлінген (sha256)"));
             }
             if (File.Exists(zip)) File.Delete(zip);
             File.Move(zip + ".part", zip);
@@ -148,13 +148,13 @@ public static class Updater
                     Directory.CreateDirectory(Path.GetDirectoryName(p)!);
                     e.ExtractToFile(p, true);
                 }
-            if (!ExeIs(target, ver)) throw new Exception("архивтегі BerikDuken.exe нұсқасы " + ver + " емес");
+            if (!ExeIs(target, ver)) throw new Exception(Lng.T("архивтегі BerikDuken.exe нұсқасы ") + ver + Lng.T(" емес"));
             File.WriteAllText(Path.Combine(target, ".ok"), ver);
             File.Delete(zip);
             Progress = 1; Set(St.Ready);
         }
         catch (ApiError e) when (e.Status == 404) { } // серверде app.php әлі жоқ
-        catch (Exception e) { if (State == St.Downloading) { Error = "Жаңарту жүктелмеді: " + e.Message; Set(St.Failed); } }
+        catch (Exception e) { if (State == St.Downloading) { Error = Lng.T("Жаңарту жүктелмеді: ") + e.Message; Set(St.Failed); } }
         finally { busy = false; }
     }
 
@@ -179,7 +179,7 @@ public static class Updater
             Application.Current.Shutdown();
             return true;
         }
-        catch (Exception e) { Error = "Жаңарту орнатылмады: " + e.Message; Set(St.Failed); return false; }
+        catch (Exception e) { Error = Lng.T("Жаңарту орнатылмады: ") + e.Message; Set(St.Failed); return false; }
     }
 
     // Сыртқы орнатушы (PowerShell 5.1, Windows 7 SP1+). Лог: update\update.log

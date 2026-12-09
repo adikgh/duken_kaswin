@@ -233,7 +233,7 @@ public static class SyncService
             if (Str(e, "type") == "debt_pay") Db.Exec(c2, "UPDATE debt_pay SET synced = 2 WHERE uuid = $u", ("$u", Str(e, "uuid")));
         }
         var errs = Arr(j, "errors").Select(e => Str(e, "error")).Where(e => e is not ("wait_shift" or "wait_order" or "num_lock")).ToList();
-        if (errs.Count > 0) LastError = "Сервер: " + string.Join(", ", errs.Distinct());
+        if (errs.Count > 0) LastError = Lng.T("Сервер: ") + string.Join(", ", errs.Distinct());
     }
 
     static IEnumerable<KeyValuePair<string, JsonNode?>> Map(JsonNode j, string k) => j[k] is JsonObject o ? o.ToList() : [];

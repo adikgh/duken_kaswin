@@ -41,7 +41,7 @@ public partial class MainWindow : Window
         SyncService.Changed += OnSync;
         UpdateStrip();
         // Терезе кез келген жолмен жабылса (Alt+F4, жаңарту), себеттегі тауар «Қалдырылған»-ға сақталады
-        Closing += (_, _) => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } };
+        Closing += (_, _) => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } };
         Closed += (_, _) => { SyncService.Changed -= OnSync; customer?.Close(); if (!locking) Application.Current.Shutdown(); };
         Loaded += (_, _) => { LoadCats(); LoadTiles(); Totals(); OnSync(); ParkedState(); Search.Focus(); customer = CustomerWindow.Open(cart);
 #if DEBUG
@@ -61,9 +61,9 @@ public partial class MainWindow : Window
     {
         var bar = new ProgressBar { Width = 180, Height = 6, Margin = new Thickness(12, 0, 0, 0), Maximum = 1, Foreground = (Brush)FindResource("Green"), Background = (Brush)FindResource("SearchBg"), BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
         var txt = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-        var now = new Button { Style = (Style)FindResource("DashBtn"), Height = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(12, 0, 0, 0), Content = "Қазір жаңарту" };
+        var now = new Button { Style = (Style)FindResource("DashBtn"), Height = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(12, 0, 0, 0), Content = Lng.T("Қазір жаңарту") };
         System.Windows.Automation.AutomationProperties.SetAutomationId(now, "UpdNow");
-        now.Click += (_, _) => { if (cart.Count == 0 || Ask.Confirm(this, "Жаңарту", "Себеттегі тауарлар «Қалдырылған» тізіміне сақталады. Касса жабылып, жаңа нұсқа ашылады.", "Жаңарту")) ApplyUpdate(); };
+        now.Click += (_, _) => { if (cart.Count == 0 || Ask.Confirm(this, Lng.T("Жаңарту"), Lng.T("Себеттегі тауарлар «Қалдырылған» тізіміне сақталады. Касса жабылып, жаңа нұсқа ашылады."), Lng.T("Жаңарту"))) ApplyUpdate(); };
         var strip = new Border
         {
             Background = Brushes.White, BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 8, 10, 8),
@@ -83,8 +83,8 @@ public partial class MainWindow : Window
             txt.Foreground = (Brush)FindResource(s == Updater.St.Failed || s == Updater.St.Idle ? "Red" : "Ink");
             txt.Text = s switch
             {
-                Updater.St.Downloading => $"Жаңа нұсқа {Updater.Ver} жүктелуде · {Updater.Progress:P0}",
-                Updater.St.Ready => $"Жаңа нұсқа {Updater.Ver} дайын · касса бос тұрғанда өзі жаңарады",
+                Updater.St.Downloading => Lng.F("Жаңа нұсқа {0} жүктелуде · {1:P0}", Updater.Ver, Updater.Progress),
+                Updater.St.Ready => Lng.F("Жаңа нұсқа {0} дайын · касса бос тұрғанда өзі жаңарады", Updater.Ver),
                 _ => Updater.Error ?? "",
             };
         }
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
 
     void ApplyUpdate()
     {
-        if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); }
+        if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); }
         Updater.Apply();
     }
 
@@ -222,10 +222,10 @@ public partial class MainWindow : Window
             if (q.Length >= 8 && q.All(char.IsDigit))
             {
                 // Тізімде жоқ штрихкод: жаңа тауар етіп қосу (штрихкоды толтырылған) не еркін бағамен сату
-                var pick = Ask.Choose(this, "Штрихкод табылмады: " + q, ["Жаңа тауар ретінде қосу", "Еркін бағамен сату"], "Таңдау");
+                var pick = Ask.Choose(this, Lng.T("Штрихкод табылмады: ") + q, [Lng.T("Жаңа тауар ретінде қосу"), Lng.T("Еркін бағамен сату")], Lng.T("Таңдау"));
                 if (pick == 0) AddNew(q); else if (pick == 1) Free(q);
             }
-            else Toast("Тауар табылмады: " + q);
+            else Toast(Lng.T("Тауар табылмады: ") + q);
             return;
         }
         await AddProduct(p, qty, fromBarcode: true);
@@ -260,7 +260,7 @@ public partial class MainWindow : Window
     // Еркін баға: бағаны өзгерту рұқсаты керек (жоқ болса директор PIN-і), қалдыққа әсер етпейді
     void Free(string? code)
     {
-        if (Ask.Perm(this, who, "price", "Еркін баға") && Ask.FreeItem(this, code == null ? null : "Штрихкод: " + code) is { } f)
+        if (Ask.Perm(this, who, "price", Lng.T("Еркін баға")) && Ask.FreeItem(this, code == null ? null : Lng.T("Штрихкод: ") + code) is { } f)
         {
             var line = cart.Add(new Product { Id = 0, Name = f.Name, Price = f.Price, Stock = double.MaxValue }, 1);
             LedDisplay.Show(LedDisplay.Price, f.Price);
@@ -302,7 +302,7 @@ public partial class MainWindow : Window
             }
             qty = kg!.Value;
         }
-        if (p.Stock - qty < 0 && Db.Get("stock_warn", "1") == "1") Toast($"Қалдық жеткіліксіз: {p.Name} ({p.Stock:0.###})");
+        if (p.Stock - qty < 0 && Db.Get("stock_warn", "1") == "1") Toast(Lng.F("Қалдық жеткіліксіз: {0} ({1:0.###})", p.Name, p.Stock));
         var line = cart.Add(p, qty);
         LedDisplay.Show(LedDisplay.Price, (long)Math.Round(p.Price * qty));
         Lines.SelectedItem = line;
@@ -321,14 +321,14 @@ public partial class MainWindow : Window
     void Price_Click(object s, RoutedEventArgs e)
     {
         var l = L(s);
-        var v = Ask.Number(this, l.Name, "Бағасы, ₸", l.Price.ToString());
+        var v = Ask.Number(this, l.Name, Lng.T("Бағасы, ₸"), l.Price.ToString());
         if (v is > 0) l.Price = (long)v.Value;
         Search.Focus();
     }
 
     void EditQty(CartLine l)
     {
-        var v = l.IsKg ? Ask.Weight(this, l.Name, l.Price, l.Qty, l.Unit) : Ask.Number(this, l.Name, "Саны", l.Qty.ToString("0.###"));
+        var v = l.IsKg ? Ask.Weight(this, l.Name, l.Price, l.Qty, l.Unit) : Ask.Number(this, l.Name, Lng.T("Саны"), l.Qty.ToString("0.###"));
         if (v is > 0) l.Qty = v.Value;
         Search.Focus();
     }
@@ -338,7 +338,7 @@ public partial class MainWindow : Window
         if (cart.Count == 0 && lastTotal > 0) LedDisplay.Reset();
         lastTotal = cart.Total;
         TotalText.Text = cart.TotalText;
-        DiscText.Text = cart.Discount > 0 ? "Жеңілдік −" + Money.Fmt(cart.Discount) : "Жеңілдік";
+        DiscText.Text = cart.Discount > 0 ? Lng.T("Жеңілдік −") + Money.Fmt(cart.Discount) : Lng.T("Жеңілдік");
         PayBtn.IsEnabled = cart.Count > 0;
         ClearBtn.Visibility = DiscBtn.Visibility = cart.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ParkBtn.Visibility = ClearBtn.Visibility;
@@ -354,7 +354,7 @@ public partial class MainWindow : Window
 
     void Clear_Click(object s, RoutedEventArgs e)
     {
-        if (cart.Count > 0 && Ask.Confirm(this, "Себетті тазалау", "Себеттегі барлық тауар өшіріледі.", "Тазалау", danger: true)) cart.Clear();
+        if (cart.Count > 0 && Ask.Confirm(this, Lng.T("Себетті тазалау"), Lng.T("Себеттегі барлық тауар өшіріледі."), Lng.T("Тазалау"), danger: true)) cart.Clear();
         Search.Focus();
     }
 
@@ -362,26 +362,26 @@ public partial class MainWindow : Window
     void Park_Click(object? s, RoutedEventArgs? e)
     {
         if (cart.Count == 0) return;
-        var name = Ask.Text(this, "Чекті қалдыру", "Аты (міндетті емес)", "");
+        var name = Ask.Text(this, Lng.T("Чекті қалдыру"), Lng.T("Аты (міндетті емес)"), "");
         if (name == null) { Search.Focus(); return; }
-        Store.Park(cart, name == "" ? "Чек" : name, who);
+        Store.Park(cart, name == "" ? Lng.T("Чек") : name, who);
         cart.Clear(); ParkedState(); Search.Focus();
     }
 
     void ParkedState()
     {
         var n = Store.ParkedList().Count;
-        ParkedBtn.Content = $"Қалдырылған: {n}";
-        ParkedBtn.ToolTip = "Кейінге қалдырылған чектер";
+        ParkedBtn.Content = Lng.F("Қалдырылған: {0}", n);
+        ParkedBtn.ToolTip = Lng.T("Кейінге қалдырылған чектер");
         ParkedBtn.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void Parked_Click(object s, RoutedEventArgs e)
     {
         var list = Store.ParkedList();
-        var pick = Ask.Choose(this, "Қалдырылған чектер", list.Select(p => p.Title).ToList());
+        var pick = Ask.Choose(this, Lng.T("Қалдырылған чектер"), list.Select(p => p.Title).ToList());
         if (pick < 0) { Search.Focus(); return; }
-        if (cart.Count > 0) Store.Park(cart, "Чек", who);
+        if (cart.Count > 0) Store.Park(cart, Lng.T("Чек"), who);
         cart.Clear();
         var p = list[pick];
         foreach (var l in p.Lines) cart.Add(new Product { Id = l.ProductId, Name = l.Name, Unit = l.IsKg && (l.Unit ?? "кг") == "кг" ? "kg" : null, FracRaw = l.IsKg, UnitName = l.IsKg ? l.Unit ?? "кг" : null, Price = l.Price }, l.Qty);
@@ -394,25 +394,25 @@ public partial class MainWindow : Window
     {
         if (cart.Count == 0) return;
         var sh = Store.OpenShift();
-        if (sh == null) { Toast("Алдымен сменаны ашыңыз"); Shift_Click(null, null); sh = Store.OpenShift(); if (sh == null) return; }
+        if (sh == null) { Toast(Lng.T("Алдымен сменаны ашыңыз")); Shift_Click(null, null); sh = Store.OpenShift(); if (sh == null) return; }
         var pay = new PayWindow(cart.Total) { Owner = this };
         customer?.ShowPay(cart.Total);
         LedDisplay.Show(LedDisplay.Total, cart.Total);
         if (pay.ShowDialog() != true || pay.Result == null) { customer?.ShowCart(); Search.Focus(); return; }
         var (uuid, number) = Store.SaveSale(cart, pay.Result, who, sh.Uuid);
         var drawer = pay.Result.Cash > 0;
-        Receipt.Bg(() => Receipt.PrintSale(uuid, drawer), err => { if (err != null) Toast("Чек басылмады: " + err); });
+        Receipt.Bg(() => Receipt.PrintSale(uuid, drawer), err => { if (err != null) Toast(Lng.T("Чек басылмады: ") + err); });
         customer?.ShowThanks(pay.Result.Change);
         if (pay.Result.Change > 0) LedDisplay.Show(LedDisplay.Change, pay.Result.Change); else LedDisplay.Reset();
         cart.Clear();
-        Toast($"Сатылды: чек № {number}" + (pay.Result.Change > 0 ? $", қайтарым {Money.Fmt(pay.Result.Change)}" : ""));
+        Toast(Lng.F("Сатылды: чек № {0}", number) + (pay.Result.Change > 0 ? Lng.F(", қайтарым {0}", Money.Fmt(pay.Result.Change)) : ""));
         LoadTiles();
         _ = SyncService.Now();
         Search.Focus();
     }
 
     // ---------- Ауысым ----------
-    static string ShiftTitle() { var sh = Store.OpenShift(); return sh == null ? "Смена жабық: ашу" : "Смена (" + sh.Opened.Substring(11, 5) + "), X/Z-есеп, ақша"; }
+    static string ShiftTitle() { var sh = Store.OpenShift(); return sh == null ? Lng.T("Смена жабық: ашу") : Lng.T("Смена (") + sh.Opened.Substring(11, 5) + Lng.T("), X/Z-есеп, ақша"); }
 
     void Shift_Click(object? s, RoutedEventArgs? e)
     {
@@ -424,7 +424,7 @@ public partial class MainWindow : Window
     void New_Click(object s, RoutedEventArgs e)
     {
         if (salesOpen) { ShowSales(false); return; } // Сатылымдардан кассаға қайту (себет сол қалпында)
-        if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); ParkedState(); Toast("Алдыңғы чек «Қалдырылған» тізіміне сақталды"); }
+        if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); ParkedState(); Toast(Lng.T("Алдыңғы чек «Қалдырылған» тізіміне сақталды")); }
         Search.Text = ""; Search.Focus();
     }
 
@@ -457,14 +457,14 @@ public partial class MainWindow : Window
     void LastReceipt_Click(object s, RoutedEventArgs e)
     {
         var last = Store.Sales(false).FirstOrDefault();
-        if (last == null) Toast("Бүгін сатылым әлі жоқ"); else Reprint(last.Uuid);
+        if (last == null) Toast(Lng.T("Бүгін сатылым әлі жоқ")); else Reprint(last.Uuid);
         Search.Focus();
     }
 
     void Reprint(string uuid)
     {
-        if (Receipt.Printer == "") { Toast("Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        Receipt.Bg(() => Receipt.PrintSale(uuid, false), err => Toast(err == null ? "Чек басылды" : "Чек басылмады: " + err));
+        if (Receipt.Printer == "") { Toast(Lng.T("Принтер таңдалмаған: Мәзір → Баптаулар")); return; }
+        Receipt.Bg(() => Receipt.PrintSale(uuid, false), err => Toast(err == null ? Lng.T("Чек басылды") : Lng.T("Чек басылмады: ") + err));
     }
 
     // ---------- Мәзір: ақ карточка, иконкалар, жасыл hover (Windows-тың сұр мәзірі емес) ----------
@@ -529,15 +529,22 @@ public partial class MainWindow : Window
             btn.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(a); };
             list.Children.Add(btn);
         }
-        Item("IcDebt", "Қарыздар", () => Debts_Click(null!, null!));
+        Item("IcDebt", Lng.T("Қарыздар"), () => Debts_Click(null!, null!));
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
-        Item("IcSync", "Синхрондау қазір", async () => { Toast("Синхрондалуда…"); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
-        Item("IcBox", "Ақша жәшігін ашу", () => { var pr = Receipt.Printer; if (pr == "") Toast("Принтер таңдалмаған"); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
-        Item("IcPrint", "Жапсырма басу", () => { new LabelWindow { Owner = this }.ShowDialog(); Search.Focus(); });
-        Item("IcGear", "Баптаулар", () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
+        Item("IcSync", Lng.T("Синхрондау қазір"), async () => { Toast(Lng.T("Синхрондалуда…")); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
+        Item("IcBox", Lng.T("Ақша жәшігін ашу"), () => { var pr = Receipt.Printer; if (pr == "") Toast(Lng.T("Принтер таңдалмаған")); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
+        Item("IcPrint", Lng.T("Жапсырма басу"), () => { new LabelWindow { Owner = this }.ShowDialog(); Search.Focus(); });
+        Item("IcGlobe", "Тіл / Язык: " + Lng.Langs.First(x => x.Key == Lng.Lang).Name, () =>
+        {
+            var i = Ask.Choose(this, "Тіл / Язык", Lng.Langs.Select(x => x.Name).ToList(), Lng.T("Таңдау"));
+            if (i < 0 || Lng.Langs[i].Key == Lng.Lang) return;
+            if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); }
+            Lng.Switch(Lng.Langs[i].Key);
+        });
+        Item("IcGear", Lng.T("Баптаулар"), () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
-        Item("IcLogout", "Бағдарламаны жабу", () => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } Application.Current.Shutdown(); }, red: true);
-        Item("IcLogout", "Кассирді ауыстыру", () => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } locking = true; Close(); App.Lock(); }, red: true);
+        Item("IcLogout", Lng.T("Бағдарламаны жабу"), () => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Application.Current.Shutdown(); }, red: true);
+        Item("IcLogout", Lng.T("Кассирді ауыстыру"), () => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } locking = true; Close(); App.Lock(); }, red: true);
         pop.Show();
     }
 
@@ -549,9 +556,9 @@ public partial class MainWindow : Window
         if (st != catStamp) { var first = catStamp == ""; catStamp = st; if (!first || IsLoaded) { LoadCats(); LoadTiles(); } }
         NetDot.Fill = (Brush)FindResource(SyncService.Online ? "Green" : "Red");
         var sh = Store.OpenShift();
-        NetText.Text = (SyncService.Online ? "Онлайн" : "Офлайн") + (SyncService.Pending > 0 ? $" · кезекте {SyncService.Pending}" : "") + (sh == null ? " · смена жабық" : "");
+        NetText.Text = (SyncService.Online ? Lng.T("Онлайн") : Lng.T("Офлайн")) + (SyncService.Pending > 0 ? Lng.F(" · кезекте {0}", SyncService.Pending) : "") + (sh == null ? Lng.T(" · смена жабық") : "");
         NetText.Foreground = (Brush)FindResource(sh == null ? "Red" : "Muted");
-        NetText.ToolTip = SyncService.LastError ?? (SyncService.LastSync is DateTime d ? "Соңғы синхрон " + d.ToString("HH:mm") : null);
+        NetText.ToolTip = SyncService.LastError ?? (SyncService.LastSync is DateTime d ? Lng.T("Соңғы синхрон ") + d.ToString("HH:mm") : null);
     });
 
     // ---------- Пернелер ----------

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <!-- Berik Duken: Windows касса (нативті WPF, webview жоқ). Жергілікті база SQLite, сервермен api/sync арқылы синхрон.
        .NET Framework 4.8: Windows 7 SP1, 8.1, 10, 11 (10/11-де ол дайын тұр, Win7-ге орнатқыш қосады). -->
   <PropertyGroup>
@@ -28,6 +28,7 @@
     <!-- Nunito (OFL): Berik веб-кассасындағы қаріп -->
     <Resource Include="Fonts\*.ttf" />
     <Resource Include="Assets\logo.png" />
+    <EmbeddedResource Include="Lang\*.json" LogicalName="BerikKassa.Lang.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Net.Http" />

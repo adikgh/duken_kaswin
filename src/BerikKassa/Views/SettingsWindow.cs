@@ -21,9 +21,9 @@ public class SettingsWindow : Window
     // labels: тек жапсырма принтері (Жапсырма басу бетінен ашылады; бас Баптауларда бұл бөлім жоқ)
     public SettingsWindow(bool labels = false)
     {
-        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = labels ? "Жапсырма принтері" : "Баптаулар";
+        Style = R<Style>("Dlg"); WindowStartupLocation = WindowStartupLocation.CenterOwner; Title = labels ? Lng.T("Жапсырма принтері") : Lng.T("Баптаулар");
         var sv = new ScrollViewer { Content = body, MaxHeight = MaxH(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(0, 0, 6, 0) };
-        var save = Ask.Ok("Сақтау", () => { Save(); DialogResult = true; });
+        var save = Ask.Ok(Lng.T("Сақтау"), () => { Save(); DialogResult = true; });
         Content = new DockPanel { Width = 620, Children = { save, sv } };
         DockPanel.SetDock(save, Dock.Bottom);
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { DialogResult = false; e.Handled = true; } };
@@ -31,72 +31,72 @@ public class SettingsWindow : Window
         if (labels) { LabelSection(); return; }
 
         // Экран өлшемі және мәтін өлшемі (шрифт түрі әрқашан Nunito): басқан сәтте бүкіл бағдарламаға қолданылады
-        var u = Section("Экран және мәтін өлшемі", "IcGear");
+        var u = Section(Lng.T("Экран және мәтін өлшемі"), "IcGear");
         void Live(string k, string v) { Db.Set(k, v); Look.ApplyAll(); sv.MaxHeight = MaxH(); }
-        var sc = Options(u, "Жалпы өлшем: батырма, мәтін, терезе бірге үлкейеді", "ui_scale", ["80", "90", "100", "110", "125", "150"], null,
+        var sc = Options(u, Lng.T("Жалпы өлшем: батырма, мәтін, терезе бірге үлкейеді"), "ui_scale", ["80", "90", "100", "110", "125", "150"], null,
             ["80%", "90%", "100%", "110%", "125%", "150%"], v => Live("ui_scale", v), 54, Look.DefScale);
-        var fs = Options(u, "Мәтін өлшемі: тек жазу үлкейеді, батырмалар орнында", "ui_fontsize", ["85", "100", "115", "130", "145"], null,
-            ["Кіші", "Қалыпты", "Үлкен", "Өте үлкен", "Ең үлкен"], v => Live("ui_fontsize", v), 54, Look.DefFontSize);
-        Action(u, "Бастапқы қалпына келтіру", () =>
+        var fs = Options(u, Lng.T("Мәтін өлшемі: тек жазу үлкейеді, батырмалар орнында"), "ui_fontsize", ["85", "100", "115", "130", "145"], null,
+            [Lng.T("Кіші"), Lng.T("Қалыпты"), Lng.T("Үлкен"), Lng.T("Өте үлкен"), Lng.T("Ең үлкен")], v => Live("ui_fontsize", v), 54, Look.DefFontSize);
+        Action(u, Lng.T("Бастапқы қалпына келтіру"), () =>
         {
             foreach (var rb in sc.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefScale;
             foreach (var rb in fs.Children.OfType<RadioButton>()) rb.IsChecked = (string)rb.Tag == Look.DefFontSize;
         });
 
-        var p = Section("Чек принтері", "IcPrint");
-        Options(p, "Принтер", "printer", [""], RawPrinter.List(), ["Жоқ"]);
-        Options(p, "Қағаз ені", "paper", ["80", "58"], null, ["80 мм", "58 мм"]);
-        Options(p, "Чек басу тәсілі: сурет кез келген принтерде қазақ әріптерін дұрыс шығарады", "receipt_mode", ["img", "text"], null, ["Сурет (ұсынылады)", "Мәтін (CP866)"]);
-        Action(p, "Тексеру чегі", () =>
+        var p = Section(Lng.T("Чек принтері"), "IcPrint");
+        Options(p, Lng.T("Принтер"), "printer", [""], RawPrinter.List(), [Lng.T("Жоқ")]);
+        Options(p, Lng.T("Қағаз ені"), "paper", ["80", "58"], null, [Lng.T("80 мм"), Lng.T("58 мм")]);
+        Options(p, Lng.T("Чек басу тәсілі: сурет кез келген принтерде қазақ әріптерін дұрыс шығарады"), "receipt_mode", ["img", "text"], null, [Lng.T("Сурет (ұсынылады)"), Lng.T("Мәтін (CP866)")]);
+        Action(p, Lng.T("Тексеру чегі"), () =>
         {
             Save();
-            if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған"); return; }
-            var (pr, data) = (Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line("Принтер жұмыс істейді").Line("Қазақша: әғқңөұүһі").Cut().Bytes());
-            Receipt.Bg(() => RawPrinter.Send(pr, data), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
+            if (Receipt.Printer == "") { Ask.Toast(this, Lng.T("Принтер таңдалмаған")); return; }
+            var (pr, data) = (Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line(Lng.T("Принтер жұмыс істейді")).Line(Lng.T("Қазақша: әғқңөұүһі")).Cut().Bytes());
+            Receipt.Bg(() => RawPrinter.Send(pr, data), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? Lng.T("Жіберілді"))));
         });
 
-        var s = Section("Таразы", "IcScale");
-        Options(s, "COM-порт", "scale_port", [""], Scale.Ports(), ["Жоқ"]);
-        Options(s, "Жылдамдығы", "scale_baud", ["9600", "4800", "19200", "2400"]);
-        Field(s, "Таразыға сұрау (көбіне бос; CAS үшін W, Штрих үшін 05)", "scale_req");
-        Action(s, "Таразыны тексеру", async () => { Save(); var kg = await Scale.Read(); Ask.Toast(this, kg is double v ? $"Салмақ: {v:0.000} кг" : "Салмақ оқылмады"); });
+        var s = Section(Lng.T("Таразы"), "IcScale");
+        Options(s, Lng.T("COM-порт"), "scale_port", [""], Scale.Ports(), [Lng.T("Жоқ")]);
+        Options(s, Lng.T("Жылдамдығы"), "scale_baud", ["9600", "4800", "19200", "2400"]);
+        Field(s, Lng.T("Таразыға сұрау (көбіне бос; CAS үшін W, Штрих үшін 05)"), "scale_req");
+        Action(s, Lng.T("Таразыны тексеру"), async () => { Save(); var kg = await Scale.Read(); Ask.Toast(this, kg is double v ? Lng.F("Салмақ: {0:0.000} кг", v) : Lng.T("Салмақ оқылмады")); });
 
-        var d = Section("Сатып алушы таблосы (LED)", "IcCard");
-        Options(d, "COM-порт", "led_port", [""], Hw.LedDisplay.Port == "" ? Scale.Ports() : Scale.Ports().Append(Hw.LedDisplay.Port), ["Жоқ"]);
-        Options(d, "Жылдамдығы", "led_baud", ["2400", "9600", "4800", "19200"]);
-        Action(d, "Таблоны тексеру", () => { Save(); Hw.LedDisplay.Show(Hw.LedDisplay.Total, 88888888); Ask.Toast(this, Hw.LedDisplay.Port == "" ? "Порт таңдалмаған" : "Таблода 88888888 шығуы керек"); });
-        Action(d, "Портты табу: әр портқа өз нөмірін жібереді", () => { Save(); Hw.LedDisplay.ProbeAll(int.TryParse(Db.Get("led_baud", "2400"), out var bd) ? bd : 2400); Ask.Toast(this, "Таблода шыққан сан — порт нөмірі (3333 = COM3)"); });
+        var d = Section(Lng.T("Сатып алушы таблосы (LED)"), "IcCard");
+        Options(d, Lng.T("COM-порт"), "led_port", [""], Hw.LedDisplay.Port == "" ? Scale.Ports() : Scale.Ports().Append(Hw.LedDisplay.Port), [Lng.T("Жоқ")]);
+        Options(d, Lng.T("Жылдамдығы"), "led_baud", ["2400", "9600", "4800", "19200"]);
+        Action(d, Lng.T("Таблоны тексеру"), () => { Save(); Hw.LedDisplay.Show(Hw.LedDisplay.Total, 88888888); Ask.Toast(this, Hw.LedDisplay.Port == "" ? Lng.T("Порт таңдалмаған") : Lng.T("Таблода 88888888 шығуы керек")); });
+        Action(d, Lng.T("Портты табу: әр портқа өз нөмірін жібереді"), () => { Save(); Hw.LedDisplay.ProbeAll(int.TryParse(Db.Get("led_baud", "2400"), out var bd) ? bd : 2400); Ask.Toast(this, Lng.T("Таблода шыққан сан — порт нөмірі (3333 = COM3)")); });
 
-        var k = Section("Kaspi POS терминал", "IcCard");
-        Field(k, "Терминал IP (жоқ болса бос)", "kaspi_ip");
+        var k = Section(Lng.T("Kaspi POS терминал"), "IcCard");
+        Field(k, Lng.T("Терминал IP (жоқ болса бос)"), "kaspi_ip");
 
-        var o = Section("Экран және қалдық", "IcGear");
-        Options(o, $"Клиент экраны (экран саны: {System.Windows.Forms.Screen.AllScreens.Length})", "customer_screen", ["0", "1"], null, ["Жоқ", "Екінші экранда"]);
-        Options(o, "Толық экран (сенсорлы моноблок)", "fullscreen", ["1", "0"], null, ["Иә", "Жоқ"]);
-        Options(o, "Қалдық жетпесе ескерту", "stock_warn", ["1", "0"], null, ["Иә", "Жоқ"]);
+        var o = Section(Lng.T("Экран және қалдық"), "IcGear");
+        Options(o, Lng.F("Клиент экраны (экран саны: {0})", System.Windows.Forms.Screen.AllScreens.Length), "customer_screen", ["0", "1"], null, [Lng.T("Жоқ"), Lng.T("Екінші экранда")]);
+        Options(o, Lng.T("Толық экран (сенсорлы моноблок)"), "fullscreen", ["1", "0"], null, [Lng.T("Иә"), Lng.T("Жоқ")]);
+        Options(o, Lng.T("Қалдық жетпесе ескерту"), "stock_warn", ["1", "0"], null, [Lng.T("Иә"), Lng.T("Жоқ")]);
 
-        var ab = Section("Бағдарлама туралы", "IcBox");
+        var ab = Section(Lng.T("Бағдарлама туралы"), "IcBox");
         ab.Children.Add(new TextBlock { Text = "Berik Duken " + Sync.Api.Ver, FontSize = 15, Margin = new Thickness(0, 8, 0, 0) });
     }
 
     // Жапсырма (этикетка) принтері
     void LabelSection()
     {
-        var l = Section("Жапсырма принтері (этикетка)", "IcPrint");
-        Options(l, "Принтер", "label_printer", [""], RawPrinter.List(), ["Жоқ"]);
-        Options(l, "Жапсырма өлшемі, мм", "label_size", Label.Sizes.Select(z => z.Key).ToArray(), null, Label.Sizes.Select(z => z.W + "×" + z.H).ToArray());
-        Options(l, "Басу тәсілі: драйвер кез келген принтерге; TSPL — XPrinter, TSC, Gprinter жапсырма принтеріне тікелей", "label_mode", ["drv", "tspl"], null, ["Windows драйвері", "TSPL (тікелей)"]);
-        Options(l, "TSPL: жапсырмалар аралығы", "label_gap", ["2", "3", "0"], null, ["2 мм", "3 мм", "Үзіксіз лента"]);
-        Options(l, "TSPL: принтер айқындығы", "label_dpi", ["203", "300"], null, ["203 dpi", "300 dpi"]);
-        Options(l, "Дүкен атауы", "label_shop", ["1", "0"], null, ["Иә", "Жоқ"]);
-        Options(l, "Артикул", "label_art", ["0", "1"], null, ["Жоқ", "Иә"]);
-        Options(l, "Күні", "label_date", ["0", "1"], null, ["Жоқ", "Иә"]);
-        Action(l, "Тексеру жапсырмасы", () =>
+        var l = Section(Lng.T("Жапсырма принтері (этикетка)"), "IcPrint");
+        Options(l, Lng.T("Принтер"), "label_printer", [""], RawPrinter.List(), [Lng.T("Жоқ")]);
+        Options(l, Lng.T("Жапсырма өлшемі, мм"), "label_size", Label.Sizes.Select(z => z.Key).ToArray(), null, Label.Sizes.Select(z => z.W + "×" + z.H).ToArray());
+        Options(l, Lng.T("Басу тәсілі: драйвер кез келген принтерге; TSPL — XPrinter, TSC, Gprinter жапсырма принтеріне тікелей"), "label_mode", ["drv", "tspl"], null, [Lng.T("Windows драйвері"), Lng.T("TSPL (тікелей)")]);
+        Options(l, Lng.T("TSPL: жапсырмалар аралығы"), "label_gap", ["2", "3", "0"], null, [Lng.T("2 мм"), Lng.T("3 мм"), Lng.T("Үзіксіз лента")]);
+        Options(l, Lng.T("TSPL: принтер айқындығы"), "label_dpi", ["203", "300"], null, ["203 dpi", "300 dpi"]);
+        Options(l, Lng.T("Дүкен атауы"), "label_shop", ["1", "0"], null, [Lng.T("Иә"), Lng.T("Жоқ")]);
+        Options(l, Lng.T("Артикул"), "label_art", ["0", "1"], null, [Lng.T("Жоқ"), Lng.T("Иә")]);
+        Options(l, Lng.T("Күні"), "label_date", ["0", "1"], null, [Lng.T("Жоқ"), Lng.T("Иә")]);
+        Action(l, Lng.T("Тексеру жапсырмасы"), () =>
         {
             Save();
-            if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған"); return; }
-            var test = new List<LabelItem> { new() { Name = "Тексеру: әғқңөұүһі", Price = 1250, Code = "2000000000015", Article = "TEST-1" } };
-            Receipt.Bg(() => Label.Print(test), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
+            if (Label.Printer == "") { Ask.Toast(this, Lng.T("Жапсырма принтері таңдалмаған")); return; }
+            var test = new List<LabelItem> { new() { Name = Lng.T("Тексеру: әғқңөұүһі"), Price = 1250, Code = "2000000000015", Article = "TEST-1" } };
+            Receipt.Bg(() => Label.Print(test), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? Lng.T("Жіберілді"))));
         });
     }
 

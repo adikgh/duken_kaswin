@@ -23,7 +23,7 @@ public static class KaspiPos
         {
             var start = JsonNode.Parse(await http.GetStringAsync(Url($"payment?amount={amount}")));
             var pid = start?["data"]?["processId"]?.ToString();
-            if (string.IsNullOrEmpty(pid)) return (false, start?["message"]?.ToString() ?? "терминал жауап бермеді");
+            if (string.IsNullOrEmpty(pid)) return (false, start?["message"]?.ToString() ?? Lng.T("терминал жауап бермеді"));
 
             var until = DateTime.Now.AddMinutes(2);
             while (DateTime.Now < until)
@@ -32,9 +32,9 @@ public static class KaspiPos
                 var st = JsonNode.Parse(await http.GetStringAsync(Url($"status?processId={pid}")));
                 var status = st?["data"]?["status"]?.ToString();
                 if (status == "success") return (true, "OK");
-                if (status is "fail" or "unknown") return (false, st?["data"]?["message"]?.ToString() ?? "төлем өтпеді");
+                if (status is "fail" or "unknown") return (false, st?["data"]?["message"]?.ToString() ?? Lng.T("төлем өтпеді"));
             }
-            return (false, "уақыт бітті");
+            return (false, Lng.T("уақыт бітті"));
         }
         catch (Exception e) { return (false, e.Message); }
     }

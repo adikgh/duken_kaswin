@@ -65,9 +65,9 @@ public class ShiftWindow : Window
         var sh = Store.OpenShift();
         if (sh == null)
         {
-            Title = "Сменаны ашу";
-            body.Children.Add(T("Смена жабық. Жәшіктегі бастапқы ақшаны жазып, сменаны ашыңыз.", 15, "Text2"));
-            body.Children.Add(Ask.Label("Жәшіктегі бастапқы ақша", 16));
+            Title = Lng.T("Сменаны ашу");
+            body.Children.Add(T(Lng.T("Смена жабық. Жәшіктегі бастапқы ақшаны жазып, сменаны ашыңыз."), 15, "Text2"));
+            body.Children.Add(Ask.Label(Lng.T("Жәшіктегі бастапқы ақша"), 16));
             var open = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = "0 ₸" }, "int");
             body.Children.Add(open);
             body.Children.Add(Numpad.For(open, 54));
@@ -79,7 +79,7 @@ public class ShiftWindow : Window
                 notes.Children.Add(c);
             }
             body.Children.Add(notes);
-            var ok = Btn("Сменаны ашу", "WebBtn", "IcCheck", (_, _) => { Store.StartShift(who, Money.Parse(open.Text)); _ = SyncService.Now(); DialogResult = true; });
+            var ok = Btn(Lng.T("Сменаны ашу"), "WebBtn", "IcCheck", (_, _) => { Store.StartShift(who, Money.Parse(open.Text)); _ = SyncService.Now(); DialogResult = true; });
             ok.Margin = new Thickness(0, 12, 0, 0); ok.IsDefault = true;
             body.Children.Add(ok);
             Loaded += (_, _) => open.Focus();
@@ -87,42 +87,42 @@ public class ShiftWindow : Window
         }
 
         var r = Store.ShiftReport(sh.Uuid);
-        Title = "Смена · " + sh.Opened.Substring(8, 2) + "." + sh.Opened.Substring(5, 2) + " " + sh.Opened.Substring(11, 5) + "-ден";
+        Title = Lng.T("Смена · ") + sh.Opened.Substring(8, 2) + "." + sh.Opened.Substring(5, 2) + " " + sh.Opened.Substring(11, 5) + Lng.T("-ден");
 
         var stats = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -10, 0) };
-        stats.Children.Add(Stat("Түсім", Money.Fmt(r.Total - r.Returns), "GreenInk", "GreenBg"));
-        stats.Children.Add(Stat("Чек саны", r.Orders.ToString()));
-        stats.Children.Add(Stat("Жәшікте", Money.Fmt(r.ExpectedCash)));
+        stats.Children.Add(Stat(Lng.T("Түсім"), Money.Fmt(r.Total - r.Returns), "GreenInk", "GreenBg"));
+        stats.Children.Add(Stat(Lng.T("Чек саны"), r.Orders.ToString()));
+        stats.Children.Add(Stat(Lng.T("Жәшікте"), Money.Fmt(r.ExpectedCash)));
         body.Children.Add(stats);
 
         var pay = new StackPanel();
-        Row(pay, "Қолма-қол", r.Cash); Row(pay, "Kaspi QR", r.Qr); Row(pay, "Карта", r.Card);
-        if (r.Debt > 0) Row(pay, "Қарызға", r.Debt, "Amber");
-        if (r.Discount > 0) Row(pay, "Жеңілдік", r.Discount);
-        if (r.Returns > 0) Row(pay, $"Қайтару ({r.ReturnsCnt})", r.Returns, "Red");
-        if (r.DebtPaid > 0) Row(pay, "Қарыз өтелді", r.DebtPaid, "GreenInk");
+        Row(pay, Lng.T("Қолма-қол"), r.Cash); Row(pay, "Kaspi QR", r.Qr); Row(pay, Lng.T("Карта"), r.Card);
+        if (r.Debt > 0) Row(pay, Lng.T("Қарызға"), r.Debt, "Amber");
+        if (r.Discount > 0) Row(pay, Lng.T("Жеңілдік"), r.Discount);
+        if (r.Returns > 0) Row(pay, Lng.F("Қайтару ({0})", r.ReturnsCnt), r.Returns, "Red");
+        if (r.DebtPaid > 0) Row(pay, Lng.T("Қарыз өтелді"), r.DebtPaid, "GreenInk");
         body.Children.Add(Box(pay));
 
         var cash = new StackPanel();
-        Row(cash, "Ашылғанда", r.OpeningCash);
-        Row(cash, "+ Қолма-қол сату", r.Cash);
-        if (r.DebtPaidCash > 0) Row(cash, "+ Қарыз өтеу (қолма-қол)", r.DebtPaidCash);
-        Row(cash, "+ Енгізілді", r.CashIn);
-        Row(cash, "− Алынды", r.CashOut);
-        Row(cash, "− Қайтарылды", r.CashRet);
+        Row(cash, Lng.T("Ашылғанда"), r.OpeningCash);
+        Row(cash, Lng.T("+ Қолма-қол сату"), r.Cash);
+        if (r.DebtPaidCash > 0) Row(cash, Lng.T("+ Қарыз өтеу (қолма-қол)"), r.DebtPaidCash);
+        Row(cash, Lng.T("+ Енгізілді"), r.CashIn);
+        Row(cash, Lng.T("− Алынды"), r.CashOut);
+        Row(cash, Lng.T("− Қайтарылды"), r.CashRet);
         cash.Children.Add(new Border { Height = 1, Background = R<Brush>("Line"), Margin = new Thickness(0, 6, 0, 4) });
-        Row(cash, "Жәшікте болуы керек", r.ExpectedCash, null, true);
+        Row(cash, Lng.T("Жәшікте болуы керек"), r.ExpectedCash, null, true);
         body.Children.Add(Box(cash));
 
         var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, 14, -8, 0) };
         foreach (var b in new[]
         {
-            Btn("Енгізу", "GrayBtn", "IcPlus", (_, _) => Move(sh.Uuid, true)),
-            Btn("Алу", "GrayBtn", "IcMinus", (_, _) => Move(sh.Uuid, false)),
-            Btn("X-есеп", "GrayBtn", "IcPrint", (_, _) => Print(() => Receipt.PrintShift(r, "X-ЕСЕП"))),
+            Btn(Lng.T("Енгізу"), "GrayBtn", "IcPlus", (_, _) => Move(sh.Uuid, true)),
+            Btn(Lng.T("Алу"), "GrayBtn", "IcMinus", (_, _) => Move(sh.Uuid, false)),
+            Btn(Lng.T("X-есеп"), "GrayBtn", "IcPrint", (_, _) => Print(() => Receipt.PrintShift(r, Lng.T("X-ЕСЕП")))),
         }) { b.Margin = new Thickness(0, 0, 8, 0); g.Children.Add(b); }
         body.Children.Add(g);
-        var z = Btn("Сменаны жабу (Z-есеп)", "WebBtn", "IcClock", (_, _) => Close(sh.Uuid, r));
+        var z = Btn(Lng.T("Сменаны жабу (Z-есеп)"), "WebBtn", "IcClock", (_, _) => Close(sh.Uuid, r));
         z.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(z);
     }
@@ -131,15 +131,15 @@ public class ShiftWindow : Window
     void Move(string shift, bool income)
     {
         var p = new StackPanel();
-        p.Children.Add(Ask.Label("Сомасы"));
+        p.Children.Add(Ask.Label(Lng.T("Сомасы")));
         var sum = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = "0 ₸" }, "int");
         p.Children.Add(sum);
         p.Children.Add(Numpad.For(sum, 54));
-        p.Children.Add(Ask.Label("Себебі", 14));
-        var note = new TextBox { Style = R<Style>("FormField"), Tag = income ? "Ұсақ ақша, т.б." : "Инкассация, жалақы, т.б." };
+        p.Children.Add(Ask.Label(Lng.T("Себебі"), 14));
+        var note = new TextBox { Style = R<Style>("FormField"), Tag = income ? Lng.T("Ұсақ ақша, т.б.") : Lng.T("Инкассация, жалақы, т.б.") };
         p.Children.Add(note);
         var reasons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        foreach (var s in income ? new[] { "Ұсақ ақша", "Басқа" } : new[] { "Инкассация", "Жалақы", "Шығын" })
+        foreach (var s in income ? new[] { Lng.T("Ұсақ ақша"), Lng.T("Басқа") } : new[] { Lng.T("Инкассация"), Lng.T("Жалақы"), Lng.T("Шығын") })
         {
             var c = new Button { Style = R<Style>("Chip"), Content = s, Height = 40 };
             c.Click += (_, _) => note.Text = s;
@@ -149,8 +149,8 @@ public class ShiftWindow : Window
         Window w = null!;
         var err = T("", 14, "Red");
         p.Children.Add(err);
-        p.Children.Add(Ask.Ok(income ? "Енгізу" : "Алу", () => { if (Money.Parse(sum.Text) > 0) w.DialogResult = true; else err.Text = "Соманы енгізіңіз"; }));
-        w = Ask.Shell(this, income ? "Ақша енгізу" : "Ақша алу", p, 440);
+        p.Children.Add(Ask.Ok(income ? Lng.T("Енгізу") : Lng.T("Алу"), () => { if (Money.Parse(sum.Text) > 0) w.DialogResult = true; else err.Text = Lng.T("Соманы енгізіңіз"); }));
+        w = Ask.Shell(this, income ? Lng.T("Ақша енгізу") : Lng.T("Ақша алу"), p, 440);
         w.Loaded += (_, _) => sum.Focus();
         if (w.ShowDialog() != true) return;
         Store.CashMove(shift, who, income, Money.Parse(sum.Text), note.Text.Trim());
@@ -163,11 +163,11 @@ public class ShiftWindow : Window
     void Close(string shift, Store.Report r)
     {
         var p = new StackPanel();
-        p.Children.Add(Ask.Label($"Жәшіктегі ақшаны санап жазыңыз. Күтілетіні: {Money.Fmt(r.ExpectedCash)}"));
+        p.Children.Add(Ask.Label(Lng.F("Жәшіктегі ақшаны санап жазыңыз. Күтілетіні: {0}", Money.Fmt(r.ExpectedCash))));
         var cnt = NumInput.Only(new TextBox { Style = R<Style>("BigField"), Tag = Money.Fmt(r.ExpectedCash), Text = r.ExpectedCash.ToString() }, "int");
         p.Children.Add(cnt);
         p.Children.Add(Numpad.For(cnt, 54));
-        var dv = T("", 24, "GreenInk", true); var dl = T("Айырма", 17, "GreenInk");
+        var dv = T("", 24, "GreenInk", true); var dl = T(Lng.T("Айырма"), 17, "GreenInk");
         DockPanel.SetDock(dv, Dock.Right);
         var diffBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(18, 12, 18, 12), Margin = new Thickness(0, 12, 0, 0), Child = new DockPanel { Children = { dv, dl } } };
         p.Children.Add(diffBox);
@@ -176,26 +176,26 @@ public class ShiftWindow : Window
             var d = Money.Parse(cnt.Text) - r.ExpectedCash;
             var bad = d != 0;
             dv.Text = (d > 0 ? "+" : d < 0 ? "−" : "") + Money.Fmt(Math.Abs(d));
-            dl.Text = bad ? (d > 0 ? "Артық" : "Кем") : "Айырма жоқ";
+            dl.Text = bad ? (d > 0 ? Lng.T("Артық") : Lng.T("Кем")) : Lng.T("Айырма жоқ");
             dv.Foreground = dl.Foreground = R<Brush>(bad ? "Red" : "GreenInk");
             diffBox.Background = R<Brush>(bad ? "RedBg" : "GreenBg");
         }
         cnt.TextChanged += (_, _) => Upd(); Upd();
         Window w = null!;
-        p.Children.Add(Ask.Ok("Жабу және Z-есеп", () => w.DialogResult = true));
-        w = Ask.Shell(this, "Сменаны жабу", p, 460);
+        p.Children.Add(Ask.Ok(Lng.T("Жабу және Z-есеп"), () => w.DialogResult = true));
+        w = Ask.Shell(this, Lng.T("Сменаны жабу"), p, 460);
         w.Loaded += (_, _) => { cnt.Focus(); cnt.SelectAll(); };
         if (w.ShowDialog() != true) return;
         var counted = Money.Parse(cnt.Text);
         var z = Store.CloseShift(shift, counted);
-        Print(() => Receipt.PrintShift(r, $"Z-ЕСЕП № {z}", counted));
+        Print(() => Receipt.PrintShift(r, Lng.F("Z-ЕСЕП № {0}", z), counted));
         _ = SyncService.Now();
         DialogResult = true;
     }
 
     void Print(Action a)
     {
-        if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған: Мәзір → Баптаулар"); return; }
-        Receipt.Bg(a, err => { if (err != null) Dispatcher.BeginInvoke(() => Ask.Toast(IsVisible ? this : Owner ?? Application.Current.MainWindow, "Басылмады: " + err)); });
+        if (Receipt.Printer == "") { Ask.Toast(this, Lng.T("Принтер таңдалмаған: Мәзір → Баптаулар")); return; }
+        Receipt.Bg(a, err => { if (err != null) Dispatcher.BeginInvoke(() => Ask.Toast(IsVisible ? this : Owner ?? Application.Current.MainWindow, Lng.T("Басылмады: ") + err)); });
     }
 }
