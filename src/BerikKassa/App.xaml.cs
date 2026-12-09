@@ -46,7 +46,9 @@ public partial class App : Application
 #endif
         if (!first) { MessageBox.Show(Lng.T("Касса программасы ашық тұр.")); Shutdown(); return; }
 
+        Core.Splash.Show();
         Db.Init();
+        Core.Splash.Status(Lng.T("Дайындалуда…"));
 #if DEBUG
         // Тексеру: осы нұсқа «бұзық» болып, бірден жабылады (жаңартудың кері қайтуын сынау)
         if (Environment.GetEnvironmentVariable("BERIK_CRASH_VER") == Api.Ver) { Environment.Exit(3); return; }
@@ -75,9 +77,11 @@ public partial class App : Application
 #if DEBUG
         if (Environment.GetEnvironmentVariable("BERIK_PIN") is { } dp && Core.Store.StaffByPin(dp) is { } dw) { new MainWindow(dw).Show(); return; }
 #endif
+        Core.Splash.Show();
         var pin = new PinWindow();
         if (pin.ShowDialog() != true || pin.Who == null) { Current.Shutdown(); return; }
         var main = new MainWindow(pin.Who);
+        Core.Splash.Hand(main);
         main.Show();
     }
 

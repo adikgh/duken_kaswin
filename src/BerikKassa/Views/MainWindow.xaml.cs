@@ -518,7 +518,7 @@ public partial class MainWindow : Window
             Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), ToolTip = Lng.T("Кассирді ауыстыру"),
             Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) } };
         System.Windows.Automation.AutomationProperties.SetAutomationId(sw, "SwitchCashier");
-        sw.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(() => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } locking = true; Close(); App.Lock(); }); };
+        sw.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(() => { if (cart.Count > 0) { Store.Park(cart, Lng.T("Чек"), who); cart.Clear(); } Core.Splash.Show(); locking = true; Close(); App.Lock(); }); };
         DockPanel.SetDock(sw, Dock.Right);
         head.Children.Add(sw);
         head.Children.Add(new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = (Brush)FindResource("SearchBg"), Margin = new Thickness(0, 0, 12, 0),
