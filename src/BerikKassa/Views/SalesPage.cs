@@ -90,6 +90,14 @@ public class SalesPage : UserControl
     }
 
     // Бетті ашқан сайын: бүгінгі күн, серверден жаңарту
+    // Чек коды сканерленді: сол чекті тауып, панелін ашу
+    public void OpenCode(string code)
+    {
+        q.Text = code; Load();
+        if (rows.Count == 1) _ = Open(rows[0], (Grid)body.Children[0], null);
+        else if (rows.Count == 0) info.Text = "Чек табылмады: " + RCode.Short(code);
+    }
+
     public async void Refresh()
     {
         {
@@ -272,7 +280,7 @@ public class SalesPage : UserControl
         TextBlock T(string s, int i, Brush? fg = null, bool bold = false, double size = 14) =>
             new() { Text = s, FontSize = size, Foreground = fg ?? Ink, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center, Margin = Cell(i), TextTrimming = TextTrimming.CharacterEllipsis };
 
-        Add(0, T(r.Number > 0 ? r.Number.ToString() : "—", 0, null, true));
+        Add(0, T(r.NumText, 0, null, true));
         var dt = T("", 1); dt.Inlines.Add(new System.Windows.Documents.Run(Dmy(r.Dt) + " ") { Foreground = Muted }); dt.Inlines.Add(new System.Windows.Documents.Run(r.Dt.Length >= 16 ? r.Dt.Substring(11, 5) : "") { FontWeight = FontWeights.SemiBold });
         Add(1, dt);
         Add(2, T(cashiers.TryGetValue(r.UserId, out var cn) ? cn : "—", 2));
@@ -387,7 +395,7 @@ public class SalesPage : UserControl
         if (curRow != null) { curRow.Background = Brushes.White; foreach (var m in curRow.Children.OfType<Border>().Where(b => b.Width == 3)) m.Visibility = Visibility.Collapsed; }
         curRow = row; row.Background = B("#F1F3F0");
         if (mark != null) mark.Visibility = Visibility.Visible;
-        if (!r.Remote) { if (Orders.Get(r.Uuid) is OrderView o) { o.Number = r.Number; ShowDrawer(o); } return; }
+        if (!r.Remote) { if (Orders.Get(r.Uuid) is OrderView o) { o.Number = r.Number; o.RCode ??= r.RCode; ShowDrawer(o); } return; }
         try
         {
             var j = await Api.Call("order.php", new { api = 3, uuid = r.Uuid });
@@ -408,7 +416,7 @@ public class SalesPage : UserControl
     void ShowDrawer(OrderView o)
     {
         cur = o; checks.Clear(); dBody.Children.Clear();
-        dTitle.Text = "№" + o.Number;
+        dTitle.Text = "№ " + o.NumText;
         var d = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
         d.Children.Add(new TextBlock { Text = Dmy(o.Dt) + " " + o.Time, FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
         bool part = o.Lines.Any(l => l.Returned > 0) || o.ReturnedSum > 0;

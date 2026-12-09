@@ -1,4 +1,4 @@
-using BerikKassa.Data;
+﻿using BerikKassa.Data;
 using Microsoft.Data.Sqlite;
 using System.Text.Json.Nodes;
 using BerikKassa.Sync;
@@ -39,6 +39,8 @@ public class OrderView
     public string? ClientName { get; set; }
     public bool Remote { get; set; } // серверден (order.php) алынған
     public long UserId { get; set; }
+    public string? RCode { get; set; } // чек коды (14 цифр), экранда «07-0042»
+    public string NumText => Core.RCode.Ok(RCode) ? Core.RCode.Short(RCode) : Number > 0 ? Number.ToString() : "—";
     public List<OrderLine> Lines { get; set; } = [];
     public record Ret(long Number, string Dt, long Total, string Items, bool Queued);
     public List<Ret> Returns { get; set; } = [];
@@ -95,8 +97,9 @@ public static class Orders
 
     // ---------- Тапсырыстар беті (веб-кассадағы кесте): күн бойынша не іздеу бойынша ----------
     public record SaleRow(string Uuid, long Number, string Dt, long UserId, string? Phone, string? Name, long Cash, long Qr, long Card, long Debt,
-        double Qty, long Total, long Returned, bool Remote, bool Queued)
+        double Qty, long Total, long Returned, bool Remote, bool Queued, string? RCode = null)
     {
+        public string NumText => Core.RCode.Ok(RCode) ? Core.RCode.Short(RCode) : Number > 0 ? Number.ToString() : "—";
         public string Kind => Debt > 0 && Cash + Qr + Card == 0 ? "debt" : new[] { Cash, Qr, Card }.Count(x => x > 0) > 1 ? "mixed" : Qr > 0 ? "qr" : Card > 0 ? "transfer" : "cash";
         public string PayText
         {
@@ -121,20 +124,25 @@ public static class Orders
         var d1 = from.Date.AddHours(6).ToString("yyyy-MM-dd HH:mm:ss"); var d2 = to.Date.AddDays(1).AddHours(6).ToString("yyyy-MM-dd HH:mm:ss");
         var num = !string.IsNullOrEmpty(q) && q!.All(char.IsDigit) && q.Length <= 6;
         var digits = new string((q ?? "").Where(char.IsDigit).ToArray());
-        var where = string.IsNullOrEmpty(q) ? "s.dt >= $d1 AND s.dt < $d2" : num ? "s.number = $n" : "(s.client_phone LIKE $q OR s.client_name LIKE $qq)";
+        // Чек коды: толық 14 цифр — барлық күн бойынша; қысқа «07-0042» — таңдалған күндер ішінде
+        var full = RCode.Ok(q);
+        var shortRc = !full && System.Text.RegularExpressions.Regex.IsMatch(q ?? "", @"^\d{2}-\d{1,4}$") ? q!.Substring(0, 2) + q.Substring(3).PadLeft(4, '0') : null;
+        var where = string.IsNullOrEmpty(q) ? "s.dt >= $d1 AND s.dt < $d2" : full ? "s.rcode = $rc" : shortRc != null ? "s.dt >= $d1 AND s.dt < $d2 AND substr(s.rcode, 8, 6) = $rs"
+            : num ? "s.number = $n" : "(s.client_phone LIKE $q OR s.client_name LIKE $qq)";
         using var c = Db.Open();
         var local = Db.Query(c, $"""
             SELECT s.uuid, s.number, s.dt, ifnull(s.user_id, 0), s.client_phone, s.client_name, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum,
-                   (SELECT ifnull(sum(CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END), 0) FROM sale_item i WHERE i.sale_uuid = s.uuid), s.total, {RetSum}, s.synced
+                   (SELECT ifnull(sum(CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END), 0) FROM sale_item i WHERE i.sale_uuid = s.uuid), s.total, {RetSum}, s.synced, s.rcode
             FROM sale s WHERE {where} ORDER BY s.dt DESC LIMIT 2000
-            """, r => new SaleRow(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Str(4), r.Str(5), r.Long(6), r.Long(7), r.Long(8), r.Long(9), r.Dbl(10), r.Long(11), r.Long(12), false, r.Long(13) == 0),
-            ("$d1", d1), ("$d2", d2), ("$n", long.TryParse(q, out var n) ? n : 0), ("$q", "%" + (digits == "" ? q : digits) + "%"), ("$qq", "%" + q + "%"));
+            """, r => new SaleRow(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Str(4), r.Str(5), r.Long(6), r.Long(7), r.Long(8), r.Long(9), r.Dbl(10), r.Long(11), r.Long(12), false, r.Long(13) == 0, r.Str(14)),
+            ("$rc", q), ("$rs", shortRc), ("$d1", d1), ("$d2", d2), ("$n", long.TryParse(q, out var n) ? n : 0), ("$q", "%" + (digits == "" ? q : digits) + "%"), ("$qq", "%" + q + "%"));
         // Сервер берген нөмір (точкалар/кассалар ортақ нөмірлеуі) — жергіліктіден басым
-        var sn = ServerSales.GroupBy(r => r.Uuid).ToDictionary(g => g.Key, g => g.First().Number);
-        local = local.Select(r => sn.TryGetValue(r.Uuid, out var x) && x > 0 && x != r.Number ? r with { Number = x } : r).ToList();
+        var sn = ServerSales.GroupBy(r => r.Uuid).ToDictionary(g => g.Key, g => g.First());
+        local = local.Select(r => !sn.TryGetValue(r.Uuid, out var x) ? r : r with { Number = x.Number > 0 ? x.Number : r.Number, RCode = RCode.Ok(x.RCode) ? x.RCode : r.RCode }).ToList();
         var have = new HashSet<string>(local.Select(r => r.Uuid));
-        var srv = ServerSales.Where(r => !have.Contains(r.Uuid) && (string.IsNullOrEmpty(q)
-            ? string.CompareOrdinal(r.Dt, d1) >= 0 && string.CompareOrdinal(r.Dt, d2) < 0
+        bool InDays(SaleRow r) => string.CompareOrdinal(r.Dt, d1) >= 0 && string.CompareOrdinal(r.Dt, d2) < 0;
+        var srv = ServerSales.Where(r => !have.Contains(r.Uuid) && (string.IsNullOrEmpty(q) ? InDays(r)
+            : full ? r.RCode == q : shortRc != null ? InDays(r) && RCode.Ok(r.RCode) && r.RCode!.Substring(7, 6) == shortRc
             : num ? r.Number.ToString() == q : digits != "" && (r.Phone ?? "").Contains(digits)));
         return local.Concat(srv).OrderByDescending(r => r.Dt).ToList();
     }
@@ -170,13 +178,16 @@ public static class Orders
                     qn += double.TryParse(p?["weight"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) && w > 0 ? 1
                         : double.TryParse(p?["quantity"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var q1) ? q1 : 1;
                 sales.Add(new SaleRow(x["uuid"]?.ToString() ?? "", N(o["number"]), (dt + shift).ToString("yyyy-MM-dd HH:mm:ss"), N(o["user_id"]), o["phone"]?.ToString(), null,
-                    v.Cash, v.Qr, v.Card, v.Debt, qn, N(o["total"]), 0, true, false));
+                    v.Cash, v.Qr, v.Card, v.Debt, qn, N(o["total"]), 0, true, false, o["rcode"]?.ToString()));
             }
             ServerRows = list; ServerSales = sales; ServerAt = DateTime.Now;
             // Сервер берген нөмір жергілікті базаға да жазылады (чекті қайта басқанда сол нөмір шығады)
             using (var c = Db.Open())
                 foreach (var r in sales.Where(r => r.Number > 0))
+                {
                     Db.Exec(c, "UPDATE sale SET number = $n WHERE uuid = $u AND number != $n AND synced = 1", ("$n", r.Number), ("$u", r.Uuid));
+                    if (RCode.Ok(r.RCode)) Db.Exec(c, "UPDATE sale SET rcode = $r WHERE uuid = $u AND ifnull(rcode, '') != $r AND synced = 1", ("$r", r.RCode), ("$u", r.Uuid));
+                }
             // Бүгінгі ең үлкен нөмір: жаңа чек нөмірі сервермен жалғассын
             var day = Db.Local.AddHours(-6).Date.AddHours(6).ToString("yyyy-MM-dd HH:mm:ss");
             var max = list.Where(r => string.CompareOrdinal(r.Dt, day) >= 0).Select(r => r.Number).DefaultIfEmpty(0).Max();
@@ -203,12 +214,12 @@ public static class Orders
     {
         using var c = Db.Open();
         var o = Db.Query(c, $"""
-            SELECT s.uuid, s.number, s.dt, s.total, s.discount, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, {DebtRest}, {RetSum}, s.client_phone, s.client_name, ifnull(s.user_id, 0)
+            SELECT s.uuid, s.number, s.dt, s.total, s.discount, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum, {DebtRest}, {RetSum}, s.client_phone, s.client_name, ifnull(s.user_id, 0), s.rcode
             FROM sale s WHERE s.uuid = $u
             """, r => new OrderView
         {
             Uuid = r.Str(0)!, Number = r.Long(1), Dt = r.Str(2)!, Total = r.Long(3), Discount = r.Long(4), Cash = r.Long(5), Qr = r.Long(6), Card = r.Long(7),
-            Debt = r.Long(8), DebtRest = r.Long(9), ReturnedSum = r.Long(10), Phone = r.Str(11), ClientName = r.Str(12), UserId = r.Long(13),
+            Debt = r.Long(8), DebtRest = r.Long(9), ReturnedSum = r.Long(10), Phone = r.Str(11), ClientName = r.Str(12), UserId = r.Long(13), RCode = r.Str(14),
         }, ("$u", uuid)).FirstOrDefault();
         if (o == null) return null;
         o.Lines = Db.Query(c, """
@@ -235,7 +246,7 @@ public static class Orders
             Remote = true, Uuid = j["uuid"]!.ToString(), Number = L(o["number"]),
             Dt = DateTime.TryParse(o["ins_dt"]?.ToString(), out var sdt) ? (sdt + ServerShift).ToString("yyyy-MM-dd HH:mm:ss") : "", Total = L(o["total"]),
             Cash = L(o["pay_cash"]), Qr = L(o["pay_qr"]), Card = L(o["pay_transfer"]), Debt = L(o["debt_sum"]), DebtRest = L(j["debt_rest"]),
-            Phone = o["phone"]?.ToString(), UserId = L(o["user_id"]),
+            Phone = o["phone"]?.ToString(), UserId = L(o["user_id"]), RCode = o["rcode"]?.ToString(),
         };
         foreach (var p in j["products"]?.AsArray() ?? [])
         {

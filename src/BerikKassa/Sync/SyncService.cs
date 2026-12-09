@@ -114,6 +114,7 @@ public static class SyncService
         if (j["branch"] is JsonObject br)
         {
             SetIn(c, "branch_name", Str(br, "name"));
+            if (Int(br, "kassa_no") is > 0 and var kk) SetIn(c, "kassa_no", kk.ToString());
             if (Db.Scalar(c, "SELECT v FROM setting WHERE k = 'paper'") == null && Int(br, "print_width") is 58 or 80) SetIn(c, "paper", Int(br, "print_width").ToString());
         }
         if (j["receipt"] is JsonNode rc) SetIn(c, "receipt_cfg", rc.ToJsonString());
@@ -213,6 +214,9 @@ public static class SyncService
         using var c2 = Db.Open();
         foreach (var kv in Map(j, "orders")) Db.Exec(c2, "UPDATE sale SET synced = 1, server_id = $id WHERE uuid = $u", ("$id", Num(kv.Value)), ("$u", kv.Key));
         foreach (var kv in Map(j, "nums")) Db.Exec(c2, "UPDATE sale SET number = $n WHERE uuid = $u", ("$n", Num(kv.Value)), ("$u", kv.Key));
+        // Чек коды: сервер берген (тексерілген не жаңа) код жергілікті базада сол болады
+        foreach (var kv in Map(j, "rcodes")) if (Core.RCode.Ok(kv.Value?.ToString())) Db.Exec(c2, "UPDATE sale SET rcode = $r WHERE uuid = $u", ("$r", kv.Value!.ToString()), ("$u", kv.Key));
+        if (Int(j, "kassa_no") is > 0 and var kno) Db.Exec(c2, "INSERT OR REPLACE INTO setting (k, v) VALUES ('kassa_no', $v)", ("$v", kno.ToString()));
         foreach (var kv in Map(j, "shifts")) Db.Exec(c2, "UPDATE shift SET synced = 1, server_id = $id WHERE uuid = $u", ("$id", Num(kv.Value)), ("$u", kv.Key));
         foreach (var kv in Map(j, "shift_nums"))
             Db.Exec(c2, "UPDATE shift SET number = $n, z_number = ifnull($z, z_number) WHERE uuid = $u",
@@ -238,7 +242,7 @@ public static class SyncService
     static JsonObject SaleJson(SqliteConnection c, string uuid)
     {
         var o = Db.Query(c, """
-            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status
+            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status, rcode
             FROM sale WHERE uuid = $u
             """, r => new JsonObject
         {
@@ -248,7 +252,7 @@ public static class SyncService
             ["payment_method"] = Method(r.Long(5), r.Long(6), r.Long(7), r.Long(8)),
             ["phone"] = r.Str(9), ["comment"] = r.Str(11),
             ["paid"] = 1, ["order_status"] = r.Long(12) == 1 ? 4 : 6, ["order_type"] = 1, ["source"] = "win",
-            ["quantity"] = 0,
+            ["quantity"] = 0, ["rcode"] = r.Str(13),
         }, ("$u", uuid)).First();
 
         var phone = (string?)o["phone"];
@@ -317,7 +321,7 @@ public static class SyncService
             using var tx = c.BeginTransaction();
             foreach (var t in new[] { "catalog", "product", "barcode", "stock", "staff", "shift", "shift_cash", "sale", "sale_item", "sale_return", "sale_return_item", "debt_pay", "parked" })
                 Db.Exec(c, "DELETE FROM " + t);
-            Db.Exec(c, "DELETE FROM setting WHERE k IN ('company_name', 'branch_name', 'receipt_cfg', 'catalog_full_day', 'stock_full_day')");
+            Db.Exec(c, "DELETE FROM setting WHERE k IN ('company_name', 'branch_name', 'receipt_cfg', 'catalog_full_day', 'stock_full_day', 'kassa_no')");
             tx.Commit();
             Db.Reload();
         }
@@ -326,6 +330,7 @@ public static class SyncService
         Db.Set("branch_id", j["branch_id"]?.ToString());
         Db.Set("device_id", j["device_id"]?.ToString());
         Db.Set("salt", j["salt"]?.ToString());
+        if (long.TryParse(j["kassa_no"]?.ToString(), out var kno) && kno > 0) Db.Set("kassa_no", kno.ToString());
         Db.Set("catalog_since", ""); Db.Set("stock_since", "");
         return j;
     }

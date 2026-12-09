@@ -71,6 +71,21 @@ public class EscPos
         if (left.Length + right.Length > Cols) { Line(left); return Line(right.PadLeft(Cols)); }
         return Line(left + right.PadLeft(Cols - left.Length));
     }
+    // Code128 штрихкоды (GS k 73), жұп сан цифрлар — C жиынымен (ықшам). Астында адам оқитын сан (HRI)
+    public EscPos Code128(string digits, int height = 70)
+    {
+        byte[] data;
+        if (digits.Length % 2 == 0 && digits.All(char.IsDigit))
+        {
+            var d = new List<byte> { (byte)'{', (byte)'C' };
+            for (int i = 0; i < digits.Length; i += 2) d.Add((byte)int.Parse(digits.Substring(i, 2)));
+            data = [.. d];
+        }
+        else data = [(byte)'{', (byte)'B', .. System.Text.Encoding.ASCII.GetBytes(digits)];
+        b.AddRange([0x1D, 0x68, (byte)height, 0x1D, 0x77, 2, 0x1D, 0x48, 2, 0x1D, 0x66, 0, 0x1D, 0x6B, 73, (byte)data.Length]);
+        b.AddRange(data); b.Add(0x0A);
+        return this;
+    }
     public EscPos Cut() { b.AddRange([0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0x00]); return this; }
     public EscPos Drawer() { b.AddRange([0x1B, 0x70, 0x00, 0x19, 0xFA]); return this; }
     public byte[] Bytes() => b.ToArray();

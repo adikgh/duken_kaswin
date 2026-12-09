@@ -83,6 +83,7 @@ public static class Db
         // Қайтару (бас тарту) және қарыз өтеу: push returns / debt_pays
         AddCol(c, "sale_return", "method", "TEXT");
         AddCol(c, "sale_return", "number", "INTEGER");
+        AddCol(c, "sale", "rcode", "TEXT");
         AddCol(c, "sale_return", "remote", "INTEGER NOT NULL DEFAULT 0");
         AddCol(c, "sale_return_item", "item_uuid", "TEXT");
         AddCol(c, "sale_return_item", "name", "TEXT");

@@ -22,8 +22,8 @@ public static class Receipt
     {
         if (string.IsNullOrEmpty(Printer)) return;
         using var c = Db.Open();
-        var s = Db.Query(c, "SELECT number, dt, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone FROM sale WHERE uuid = $u",
-            r => (n: r.Long(0), dt: r.Str(1), total: r.Long(2), disc: r.Long(3), cash: r.Long(4), qr: r.Long(5), card: r.Long(6), debt: r.Long(7), chg: r.Long(8), ph: r.Str(9)),
+        var s = Db.Query(c, "SELECT number, dt, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, rcode FROM sale WHERE uuid = $u",
+            r => (n: r.Long(0), dt: r.Str(1), total: r.Long(2), disc: r.Long(3), cash: r.Long(4), qr: r.Long(5), card: r.Long(6), debt: r.Long(7), chg: r.Long(8), ph: r.Str(9), rc: r.Str(10)),
             ("$u", uuid)).First();
         var items = Db.Query(c, "SELECT name, qty, price, weight, sum, unit FROM sale_item WHERE sale_uuid = $u ORDER BY id",
             r => (name: r.Str(0) ?? "", qty: r.Dbl(1), price: r.Long(2), kg: !r.IsDBNull(3), sum: r.Long(4), unit: r.Str(5) ?? "кг"), ("$u", uuid));
@@ -31,7 +31,7 @@ public static class Receipt
         var p = new EscPos(Cols);
         p.Center().Bold().Line(Db.Get("company_name", "Berik")).Bold(false);
         var br = Db.Get("branch_name"); if (br != "") p.Line(br);
-        p.Line($"Чек № {s.n}").Line(s.dt ?? "").Center(false).Sep();
+        p.Line(Core.RCode.Ok(s.rc) ? $"Чек № {Core.RCode.Short(s.rc)}" : $"Чек № {s.n}").Line(s.dt ?? "").Center(false).Sep();
         int i = 0;
         foreach (var it in items)
         {
@@ -48,7 +48,10 @@ public static class Receipt
         if (s.debt > 0) p.Pair("Қарызға", s.debt.ToString("#,0"));
         if (s.chg > 0) p.Pair("Қайтарым", s.chg.ToString("#,0"));
         if (!string.IsNullOrEmpty(s.ph)) p.Pair("Клиент", s.ph!);
-        p.Sep().Center().Line("Рақмет! Спасибо за покупку!").Center(false).Cut();
+        p.Sep().Center().Line("Рақмет! Спасибо за покупку!");
+        // Чек коды штрихкодпен: сканерлесе кассада сол чек ашылады (қайта басу, қайтару)
+        if (Core.RCode.Ok(s.rc)) p.Line().Code128(s.rc!);
+        p.Center(false).Cut();
         if (openDrawer) p.Drawer();
         RawPrinter.Send(Printer, p.Bytes());
     }

@@ -145,10 +145,10 @@ public static class Store
         // Сервердегі бүгінгі нөмірден кем болмасын (веб-касса мен басқа кассалар да сатады)
         if (Db.Get("srv_num_day") == dayStart.Substring(0, 10) && long.TryParse(Db.Get("srv_num_max"), out var srvMax)) number = Math.Max(number, srvMax + 1);
         Db.Exec(c, """
-            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name)
-            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn)
+            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name, rcode)
+            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn, $rc)
             """,
-            ("$u", uuid), ("$n", number), ("$dt", dt), ("$who", who.UserId), ("$sh", shiftUuid), ("$t", cart.Total), ("$disc", cart.Discount),
+            ("$rc", RCode.Next(c, Db.Local)), ("$u", uuid), ("$n", number), ("$dt", dt), ("$who", who.UserId), ("$sh", shiftUuid), ("$t", cart.Total), ("$disc", cart.Discount),
             ("$cash", pay.Cash), ("$qr", pay.Qr), ("$card", pay.Card), ("$debt", pay.Debt), ("$chg", pay.Change),
             ("$ph", pay.ClientPhone), ("$cn", pay.ClientName));
         foreach (var l in cart.Lines)
