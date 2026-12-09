@@ -549,7 +549,7 @@ public partial class MainWindow : Window
             btn.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(a); };
             list.Children.Add(btn);
         }
-        Item("IcDebt", Lng.T("Қарыздар"), () => Debts_Click(null!, null!));
+        if (Core.Orders.HasDebts()) Item("IcDebt", Lng.T("Қарыздар"), () => Debts_Click(null!, null!));
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
         Item("IcSync", Lng.T("Синхрондау қазір"), async () => { Toast(Lng.T("Синхрондалуда…")); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
         // «Ақша жәшігін ашу» әзірге жасырылған

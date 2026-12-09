@@ -66,7 +66,10 @@ public static class SyncService
         await PullStock(full);
         if (full) Db.Set("stock_full_day", DateTime.Now.ToString("yyyy-MM-dd"));
         await Core.Orders.LoadServer(); // сервердегі бүгінгі нөмір мен заказдар
+        // Қарыздар тізімі (мәзірдегі «Қарыздар» көрсету үшін): 10 минутта бір рет
+        if (DateTime.Now - debtsAt > TimeSpan.FromMinutes(10) && await Core.Orders.LoadDebts()) debtsAt = DateTime.Now;
     }
+    static DateTime debtsAt;
 
     // Программа ашылғанда және «Синхрондау қазір» басылғанда каталог толық тартылады (түстер, атаулар т.б.)
     static bool catalogFresh;

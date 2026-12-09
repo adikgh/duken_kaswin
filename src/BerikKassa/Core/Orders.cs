@@ -337,6 +337,7 @@ public static class Orders
                 list.Add((new DebtClient(phone, name, L(c["debt"]), rows.Count), rows));
             }
             serverDebts = list;
+            Db.Set("debt_cnt", list.Count.ToString());
             return true;
         }
         catch { return false; }
@@ -344,6 +345,9 @@ public static class Orders
 
     // Қарыздар клиент бойынша. Онлайн: сервер тізімі − әлі жіберілмеген өтеулер + әлі жіберілмеген қарыз сатулары.
     // Офлайн: тек осы кассаның сатулары
+    // Қарызы бар клиент жоқ болса, мәзірде «Қарыздар» көрсетілмейді (сервердегі соңғы тізім не осы кассаның қарыз сатулары)
+    public static bool HasDebts() => Db.Get("debt_cnt", "0") != "0" || Debtors().Count > 0;
+
     public static List<DebtClient> Debtors()
     {
         if (serverDebts == null)
