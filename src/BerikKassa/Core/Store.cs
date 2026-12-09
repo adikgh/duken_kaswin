@@ -7,7 +7,8 @@ namespace BerikKassa.Core;
 public static class Store
 {
     // Қалдық = сервердегі қалдық − серверге әлі жетпеген жергілікті сатулар
-    const string ProductCols = "p.id, p.catalog_id, p.name, p.price, p.unit, p.article, p.change_price, " +
+    // Баға: көтерме точкада opt_price (бос болса бөлшек)
+    static string ProductCols => "p.id, p.catalog_id, p.name, " + (Points.PriceType == 1 ? "ifnull(p.opt_price, p.price)" : "p.price") + ", p.unit, p.article, p.change_price, " +
         "ifnull(s.qty, 0) - ifnull((SELECT sum(i.qty) FROM sale_item i JOIN sale x ON x.uuid = i.sale_uuid WHERE x.synced = 0 AND i.product_id = p.id), 0), " +
         "(SELECT color FROM catalog WHERE id = p.catalog_id), p.unit_name, p.frac";
     static Product Map(SqliteDataReader r) => new()
@@ -141,13 +142,14 @@ public static class Store
         var dt = Db.Now();
         // Нөмір: күн сайын 06:00-ден бастап 1-ден (веб касса ережесі)
         var dayStart = Db.Local.AddHours(-6).Date.AddHours(6).ToString("yyyy-MM-dd HH:mm:ss");
-        var number = Convert.ToInt64(Db.Scalar(c, "SELECT ifnull(max(number), 0) + 1 FROM sale WHERE dt >= $d", ("$d", dayStart)));
+        var br = Points.Current?.Id;
+        var number = Convert.ToInt64(Db.Scalar(c, "SELECT ifnull(max(number), 0) + 1 FROM sale WHERE dt >= $d AND ifnull(branch_id, 0) = $b", ("$d", dayStart), ("$b", br ?? 0)));
         // Сервердегі бүгінгі нөмірден кем болмасын (веб-касса мен басқа кассалар да сатады)
         if (Db.Get("srv_num_day") == dayStart.Substring(0, 10) && long.TryParse(Db.Get("srv_num_max"), out var srvMax)) number = Math.Max(number, srvMax + 1);
         Db.Exec(c, """
-            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name, rcode)
-            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn, $rc)
-            """,
+            INSERT INTO sale (uuid, number, dt, user_id, shift_uuid, total, discount, pay_cash, pay_qr, pay_card, debt_sum, change_sum, client_phone, client_name, rcode, branch_id)
+            VALUES ($u, $n, $dt, $who, $sh, $t, $disc, $cash, $qr, $card, $debt, $chg, $ph, $cn, $rc, $br)
+            """, ("$br", br),
             ("$rc", RCode.Next(c, Db.Local)), ("$u", uuid), ("$n", number), ("$dt", dt), ("$who", who.UserId), ("$sh", shiftUuid), ("$t", cart.Total), ("$disc", cart.Discount),
             ("$cash", pay.Cash), ("$qr", pay.Qr), ("$card", pay.Card), ("$debt", pay.Debt), ("$chg", pay.Change),
             ("$ph", pay.ClientPhone), ("$cn", pay.ClientName));
@@ -167,15 +169,15 @@ public static class Store
     public static ShiftInfo? OpenShift()
     {
         using var c = Db.Open();
-        return Db.Query(c, "SELECT uuid, opened, opening_cash, cash_in, cash_out, cash_ret, ifnull(z_number, 0) FROM shift WHERE closed IS NULL ORDER BY opened DESC LIMIT 1",
-            r => new ShiftInfo(r.GetString(0), r.GetString(1), r.Long(2), r.Long(3), r.Long(4), r.Long(5), r.Long(6))).FirstOrDefault();
+        return Db.Query(c, "SELECT uuid, opened, opening_cash, cash_in, cash_out, cash_ret, ifnull(z_number, 0) FROM shift WHERE closed IS NULL AND ifnull(branch_id, $b) = $b ORDER BY opened DESC LIMIT 1",
+            r => new ShiftInfo(r.GetString(0), r.GetString(1), r.Long(2), r.Long(3), r.Long(4), r.Long(5), r.Long(6)), ("$b", Points.Current?.Id ?? 0)).FirstOrDefault();
     }
 
     public static string StartShift(Staff who, long openingCash)
     {
         using var c = Db.Open();
         var uuid = Guid.NewGuid().ToString();
-        Db.Exec(c, "INSERT INTO shift (uuid, user_id, opened, opening_cash) VALUES ($u, $w, $d, $o)", ("$u", uuid), ("$w", who.UserId), ("$d", Db.Now()), ("$o", openingCash));
+        Db.Exec(c, "INSERT INTO shift (uuid, user_id, opened, opening_cash, branch_id) VALUES ($u, $w, $d, $o, $b)", ("$u", uuid), ("$w", who.UserId), ("$d", Db.Now()), ("$o", openingCash), ("$b", Points.Current?.Id));
         return uuid;
     }
 

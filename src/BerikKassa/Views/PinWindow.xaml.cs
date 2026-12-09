@@ -179,6 +179,15 @@ public partial class PinWindow : Window
         // Код таңдалған адамдікі болуы керек
         var s = picked == null ? null : Store.StaffByPin(picked.Id, Pin.Password);
         if (s == null) { Pin.Password = ""; Err.Text = Lng.T("Код қате, қайта енгізіңіз"); Pin.Focus(); return; }
+        // Оптом / Розница: кассирдің точкасы (екеу не көп болса — таңдатамыз)
+        var pts = Points.For(s);
+        if (pts.Count >= 2)
+        {
+            var i = Ask.Choose(this, Lng.T("Точканы таңдаңыз"), pts.Select(p => p.Name).ToList(), Lng.T("Таңдау"));
+            if (i < 0) { Pin.Password = ""; Pin.Focus(); return; }
+            Points.Use(pts[i]);
+        }
+        else Points.Use(pts.FirstOrDefault());
         Who = s;
         DialogResult = true;
     }

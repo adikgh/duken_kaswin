@@ -75,7 +75,7 @@ public partial class App : Application
     public static void Lock()
     {
 #if DEBUG
-        if (Environment.GetEnvironmentVariable("BERIK_PIN") is { } dp && Core.Store.StaffByPin(dp) is { } dw) { new MainWindow(dw).Show(); return; }
+        if (Environment.GetEnvironmentVariable("BERIK_PIN") is { } dp && Core.Store.StaffByPin(dp) is { } dw) { Core.Points.Use(Core.Points.For(dw).FirstOrDefault()); new MainWindow(dw).Show(); return; }
 #endif
         Core.Splash.Show();
         var pin = new PinWindow();

@@ -525,7 +525,7 @@ public partial class MainWindow : Window
             Child = new Viewbox { Width = 20, Height = 20, Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("IcUser"), Style = (Style)FindResource("Ic"), Stroke = (Brush)FindResource("Muted") } } });
         var nm = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         nm.Children.Add(new TextBlock { Text = who.Name, FontWeight = FontWeights.SemiBold, FontSize = 15 });
-        nm.Children.Add(new TextBlock { Text = Db.Get("company_name") + (Db.Get("branch_name") is { Length: > 0 } b ? " · " + b : ""), Foreground = (Brush)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
+        nm.Children.Add(new TextBlock { Text = Db.Get("company_name") + (Points.Current is { } pt ? " · " + pt.Name : Db.Get("branch_name") is { Length: > 0 } b ? " · " + b : ""), Foreground = (Brush)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
         head.Children.Add(nm);
         list.Children.Add(head);
         // Күй: желі, жіберілмеген жазба, соңғы синхрон, нұсқа (бұрынғы бөлек терезенің орнына — осында)

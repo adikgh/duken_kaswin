@@ -77,6 +77,7 @@ public static class SyncService
         // Күніне бір рет толық каталог: қолмен түзетулер мен уақыт ауытқуын жабады
         var day = DateTime.Now.ToString("yyyy-MM-dd");
         var since = catalogFresh && Db.Get("catalog_full_day") == day ? Db.Get("catalog_since") : "";
+        if (Db.Get("opt_full") != "1") since = ""; // opt_price ескі базаға келуі үшін бір рет толық
         var j = await Api.Call("catalog.php", new JsonObject { ["since"] = since == "" ? null : since });
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
@@ -119,7 +120,8 @@ public static class SyncService
         }
         if (j["receipt"] is JsonNode rc) SetIn(c, "receipt_cfg", rc.ToJsonString());
         SetIn(c, "catalog_since", Str(j, "time"));
-        if (since == "") { SetIn(c, "catalog_full_day", day); catalogFresh = true; }
+        if (j["points"] is JsonArray pts) SetIn(c, "points", pts.ToJsonString());
+        if (since == "") { SetIn(c, "catalog_full_day", day); SetIn(c, "opt_full", "1"); catalogFresh = true; }
         tx.Commit();
     }
 
@@ -127,9 +129,9 @@ public static class SyncService
     public static void SaveProduct(Microsoft.Data.Sqlite.SqliteConnection c, JsonNode r)
     {
         Db.Exec(c, """
-                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac, plu)
-                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr, $plu)
-                """,
+                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac, plu, opt_price)
+                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr, $plu, $opt)
+                """, ("$opt", r["opt_price"] == null ? null : Int(r, "opt_price")),
                 ("$id", Int(r, "id")), ("$cat", Int(r, "catalog_id")), ("$n", Str(r, "name_kz") ?? Str(r, "name_ru") ?? ""),
                 ("$nru", Str(r, "name_ru")), ("$price", Int(r, "price")), ("$cost", Dbl(r, "cost_price")),
                 ("$unit", NormUnit(Str(r, "unit"))), ("$art", Str(r, "article")), ("$cp", Int(r, "change_price")), ("$img", Str(r, "img")),
@@ -146,11 +148,13 @@ public static class SyncService
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
         SetIn(c, "salt", Str(j, "salt"));
+        if (j["points"] is JsonArray pts) SetIn(c, "points", pts.ToJsonString());
         Db.Exec(c, "DELETE FROM staff");
         foreach (var r in Arr(j, "staff"))
         {
             var name = ((Str(r, "name") ?? "") + " " + (Str(r, "surname") ?? "")).Trim();
-            Db.Exec(c, "INSERT INTO staff (id, user_id, name, pin, position_id, archive, perm) VALUES ($id, $u, $n, $pin, $pos, $a, $perm)",
+            var sp = r["points"] is JsonArray spa ? string.Join(",", spa.Select(x => x?.ToString())) : null;
+            Db.Exec(c, "INSERT INTO staff (id, user_id, name, pin, position_id, archive, perm, points) VALUES ($id, $u, $n, $pin, $pos, $a, $perm, $pts)", ("$pts", sp),
                 ("$id", Int(r, "id")), ("$u", Int(r, "user_id")), ("$n", name == "" ? "Кассир" : name),
                 ("$pin", Str(r, "pin_hash")), ("$pos", Int(r, "position_id")), ("$a", Int(r, "archive")), ("$perm", r["perm"]?.ToJsonString()));
         }
@@ -242,7 +246,7 @@ public static class SyncService
     static JsonObject SaleJson(SqliteConnection c, string uuid)
     {
         var o = Db.Query(c, """
-            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status, rcode
+            SELECT number, dt, user_id, total, discount, pay_cash - change_sum, pay_qr, pay_card, debt_sum, client_phone, client_name, comment, status, rcode, branch_id
             FROM sale WHERE uuid = $u
             """, r => new JsonObject
         {
@@ -252,8 +256,9 @@ public static class SyncService
             ["payment_method"] = Method(r.Long(5), r.Long(6), r.Long(7), r.Long(8)),
             ["phone"] = r.Str(9), ["comment"] = r.Str(11),
             ["paid"] = 1, ["order_status"] = r.Long(12) == 1 ? 4 : 6, ["order_type"] = 1, ["source"] = "win",
-            ["quantity"] = 0, ["rcode"] = r.Str(13),
+            ["quantity"] = 0, ["rcode"] = r.Str(13), ["branch_id"] = r.IsDBNull(14) ? null : r.Long(14),
         }, ("$u", uuid)).First();
+        if (o["branch_id"] == null) o.Remove("branch_id");
 
         var phone = (string?)o["phone"];
         var items = new JsonArray();
@@ -285,7 +290,7 @@ public static class SyncService
     }
 
     static JsonObject ShiftJson(SqliteConnection c, string uuid) => Db.Query(c, """
-        SELECT user_id, opened, closed, opening_cash, cash_in, cash_out, cash_ret, expected_cash, counted_cash, z_number FROM shift WHERE uuid = $u
+        SELECT user_id, opened, closed, opening_cash, cash_in, cash_out, cash_ret, expected_cash, counted_cash, z_number, branch_id FROM shift WHERE uuid = $u
         """, r =>
     {
         var s = new JsonObject
@@ -294,6 +299,7 @@ public static class SyncService
             ["status"] = r.IsDBNull(2) ? "open" : "closed",
             ["opening_cash"] = r.Long(3), ["cash_in"] = r.Long(4), ["cash_out"] = r.Long(5), ["cash_ret"] = r.Long(6),
         };
+        if (!r.IsDBNull(10)) s["branch_id"] = r.Long(10);
         if (!r.IsDBNull(7)) s["expected_cash"] = r.Long(7);
         if (!r.IsDBNull(8)) { s["counted_cash"] = r.Long(8); s["diff"] = r.Long(8) - r.Long(7); }
         // Ауысым жиынтығы сатулардан
