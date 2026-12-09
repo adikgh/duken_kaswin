@@ -73,7 +73,7 @@ public class CartLine : Notify
     public int No { get => no; set { no = value; On(); On(nameof(Title)); } }
     public string Title => $"{no}. {Name}";
     public string QtyLabel => "x " + (IsKg ? Qty.ToString("0.###") + " " + Unit : Qty.ToString("0") + " шт");
-    public bool One => !IsKg && Qty <= 1;
+    public bool One => Qty <= 1;
     public long ProductId { get; set; }
     public string Name { get; set; } = "";
     public bool IsKg { get; set; }

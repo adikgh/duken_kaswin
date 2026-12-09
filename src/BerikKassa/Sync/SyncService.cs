@@ -95,14 +95,14 @@ public static class SyncService
         {
             ids.Add(Int(r, "id"));
             Db.Exec(c, """
-                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac)
-                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr)
+                INSERT OR REPLACE INTO product (id, catalog_id, name, name_ru, price, cost_price, unit, article, change_price, img, number, arh, sale, unit_name, frac, plu)
+                VALUES ($id, $cat, $n, $nru, $price, $cost, $unit, $art, $cp, $img, $num, $arh, $sale, $un, $fr, $plu)
                 """,
                 ("$id", Int(r, "id")), ("$cat", Int(r, "catalog_id")), ("$n", Str(r, "name_kz") ?? Str(r, "name_ru") ?? ""),
                 ("$nru", Str(r, "name_ru")), ("$price", Int(r, "price")), ("$cost", Dbl(r, "cost_price")),
                 ("$unit", NormUnit(Str(r, "unit"))), ("$art", Str(r, "article")), ("$cp", Int(r, "change_price")), ("$img", Str(r, "img")),
                 ("$num", Int(r, "number")), ("$arh", Int(r, "arh")), ("$sale", Int(r, "sale", 1)),
-                ("$un", Str(r, "unit_name")), ("$fr", r["frac"] == null ? null : Int(r, "frac")));
+                ("$un", Str(r, "unit_name")), ("$fr", r["frac"] == null ? null : Int(r, "frac")), ("$plu", r["plu"] == null ? null : Int(r, "plu")));
         }
 
         // Штрихкод: толық болса бәрін ауыстырамыз, әйтпесе тек өзгерген тауарлардікін
@@ -111,7 +111,14 @@ public static class SyncService
         foreach (var r in Arr(j, "barcodes"))
             Db.Exec(c, "INSERT OR REPLACE INTO barcode (barcode, product_id) VALUES ($b, $p)", ("$b", Str(r, "barcode")), ("$p", Int(r, "product_id")));
 
-        if (j["company"] is JsonObject co) SetIn(c, "company_name", Str(co, "name"));
+        if (j["company"] is JsonObject co)
+        {
+            SetIn(c, "company_name", Str(co, "name"));
+            // Таразы жапсырмасының ережесі (веб-кассадағы bc::parse_weight-пен бірдей): on|префикстер|PLU ұзындығы|weight/price|мән ұзындығы
+            var wb = co["weight_barcode"] as JsonObject;
+            SetIn(c, "weight_barcode", wb == null ? "" : string.Join("|", wb["enabled"]?.GetValue<bool>() == true ? "1" : "0",
+                string.Join(",", (wb["prefixes"] as JsonArray ?? []).Select(x => x?.ToString())), Int(wb, "plu_len"), Str(wb, "value"), Int(wb, "value_len")));
+        }
         if (j["branch"] is JsonObject br)
         {
             SetIn(c, "branch_name", Str(br, "name"));

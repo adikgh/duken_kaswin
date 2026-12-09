@@ -210,13 +210,9 @@
                   </Button>
                 </StackPanel>
               </Grid>
+              <!-- Әр жолда (дана, кг, л, м) тек + және −; саны бір қадамда болса − орнына өшіру шығады -->
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding One}" Value="True">
-                  <Setter TargetName="minus" Property="Visibility" Value="Collapsed" />
-                  <Setter TargetName="del" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsKg}" Value="True">
-                  <Setter TargetName="plus" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="minus" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="del" Property="Visibility" Value="Visible" />
                 </DataTrigger>

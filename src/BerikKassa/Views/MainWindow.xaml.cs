@@ -26,7 +26,7 @@ public partial class MainWindow : Window
 #if DEBUG
         // Тексеру: BERIK_SIZE=1366x768 — моноблок экранының өлшемімен ашу
         if (Environment.GetEnvironmentVariable("BERIK_SIZE") is { } sz && sz.Split('x') is { Length: 2 } wh)
-        { WindowState = WindowState.Normal; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; Left = -5000; Top = 0; Width = double.Parse(wh[0]); Height = double.Parse(wh[1]); }
+        { WindowState = WindowState.Normal; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; Left = -5000; Top = 0; ShowActivated = false; ShowInTaskbar = false; Width = double.Parse(wh[0]); Height = double.Parse(wh[1]); }
 #endif
         this.who = who;
         WhoText.Text = who.Name;
@@ -124,7 +124,7 @@ public partial class MainWindow : Window
     System.Windows.Threading.DispatcherTimer? searchTimer;
     void Search_TextChanged(object sender, TextChangedEventArgs e)
     {
-        // Сканер тез тереді: тек сандар болса (штрихкод), Enter-ді күтеміз
+        // Тек сандар (штрихкод): тізімді сүзбейміз, себетке тек Enter-мен түседі (сканер Enter-ді өзі жібереді)
         if (!(Search.Text.Length == 0 || (Search.Text.Length >= 2 && !Search.Text.All(char.IsDigit)))) return;
         if (Search.Text.Length == 0) { searchTimer?.Stop(); LoadTiles(); return; }
         if (searchTimer == null)
@@ -153,7 +153,7 @@ public partial class MainWindow : Window
             var found = Store.Products(0, q, 2);
             if (found.Count == 1) { p = found[0]; qty = 1; }
         }
-        if (p == null) { Toast("Тауар табылмады: " + q); LoadTiles(); return; }
+        if (p == null) { Toast((q.Length >= 8 && q.All(char.IsDigit) ? "Штрихкод табылмады: " : "Тауар табылмады: ") + q); LoadTiles(); return; }
         await AddProduct(p, qty, fromBarcode: true);
     }
 
@@ -186,6 +186,8 @@ public partial class MainWindow : Window
 
     async Task AddProduct(Product p, double qty, bool fromBarcode = false)
     {
+        // Таразы жапсырмасы даналы тауарға түссе де, жол салмақпен жазылады (веб-кассадағыдай)
+        if (fromBarcode && !p.IsKg && qty != Math.Round(qty)) { p.FracRaw = true; p.UnitName ??= "кг"; }
         // Салмақты тауар: штрихкодта салмақ жоқ болса, таразыдан не қолмен
         if (p.IsKg && !(fromBarcode && qty != 1))
         {
@@ -209,7 +211,8 @@ public partial class MainWindow : Window
     // ---------- Чек жолдары ----------
     static CartLine L(object s) => (CartLine)((FrameworkElement)s).Tag;
     void Plus_Click(object s, RoutedEventArgs e) { var l = L(s); l.Qty += 1; Search.Focus(); }
-    void Minus_Click(object s, RoutedEventArgs e) { var l = L(s); if (l.Qty > 1) l.Qty -= 1; else cart.Lines.Remove(l); Search.Focus(); }
+    // Қадам 1 (дана да, кг/л/м да): 2,5 → 1,5 → 1, одан әрі − орнында өшіру батырмасы тұрады
+    void Minus_Click(object s, RoutedEventArgs e) { var l = L(s); if (l.Qty - 1 >= 1) l.Qty -= 1; else if (l.Qty > 1) l.Qty = 1; else cart.Lines.Remove(l); Search.Focus(); }
     void LineDel_Click(object s, RoutedEventArgs e) { cart.Lines.Remove(L(s)); Search.Focus(); }
     void Qty_Click(object s, RoutedEventArgs e) => EditQty(L(s));
 

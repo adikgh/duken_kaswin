@@ -75,6 +75,7 @@ public static class Db
         AddCol(c, "product", "unit_name", "TEXT");
         AddCol(c, "product", "frac", "INTEGER");
         AddCol(c, "sale_item", "unit", "TEXT");
+        AddCol(c, "product", "plu", "INTEGER"); // таразы жапсырмасының PLU-ы
         AddCol(c, "shift_cash", "uuid", "TEXT");
         AddCol(c, "shift_cash", "synced", "INTEGER NOT NULL DEFAULT 0");
         AddCol(c, "shift", "number", "INTEGER");

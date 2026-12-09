@@ -50,7 +50,8 @@ public static class Store
             Map, ("$cat", catalogId), ("$q", "%" + q?.Trim() + "%"), ("$a", q?.Trim()));
     }
 
-    // Штрихкод: алдымен дәл сәйкестік, кейін салмақты EAN-13 (20–29 префикс: 2X PPPPP WWWWW C, салмақ граммен)
+    // Штрихкод: алдымен дәл сәйкестік, кейін таразы жапсырмасы (EAN-13: префикс + PLU + салмақ граммен не сома теңгемен + бақылау саны).
+    // Ереже серверден келеді (setting weight_barcode); веб-кассадағы bc::parse_weight-пен бірдей
     public static (Product? p, double qty) ByBarcode(string code)
     {
         code = code.Trim();
@@ -58,15 +59,38 @@ public static class Store
         var p = Db.Query(c, $"SELECT {ProductCols} FROM barcode b JOIN product p ON p.id = b.product_id LEFT JOIN stock s ON s.product_id = p.id WHERE b.barcode = $b AND p.arh = 0",
             Map, ("$b", code)).FirstOrDefault();
         if (p != null) return (p, 1);
-        if (code.Length == 13 && code[0] == '2' && code.All(char.IsDigit))
+        if (code.Length != 13 || !code.All(char.IsDigit) || !Ean13Ok(code)) return (null, 0);
+        var cfg = (Db.Get("weight_barcode") ?? "").Split('|');
+        if (cfg.Length == 5)
         {
-            var plu = code.Substring(2, 5).TrimStart('0');
-            var grams = int.Parse(code.Substring(7, 5));
+            if (cfg[0] != "1") return (null, 0);
+            int pl = int.Parse(cfg[2]), vl = int.Parse(cfg[4]);
+            foreach (var pre in cfg[1].Split(',').Where(x => x != ""))
+            {
+                if (!code.StartsWith(pre) || pre.Length + pl + vl > 12) continue;
+                long plu = long.Parse(code.Substring(pre.Length, pl)), v = long.Parse(code.Substring(pre.Length + pl, vl));
+                if (plu <= 0 || v <= 0) return (null, 0);
+                p = Db.Query(c, $"SELECT {ProductCols} FROM product p LEFT JOIN stock s ON s.product_id = p.id WHERE p.arh = 0 AND p.plu = $a LIMIT 1", Map, ("$a", plu)).FirstOrDefault();
+                if (p == null) return (null, 0);
+                return (p, cfg[3] == "price" ? (p.Price > 0 ? Math.Round((double)v / p.Price, 3) : 0) : v / 1000.0);
+            }
+            return (null, 0);
+        }
+        // Ескі сервер (ереже жоқ): 2X PPPPP WWWWW C, PLU = артикул не тауар id-і
+        if (code[0] == '2')
+        {
             p = Db.Query(c, $"SELECT {ProductCols} FROM product p LEFT JOIN stock s ON s.product_id = p.id WHERE p.arh = 0 AND p.unit IN ('kg', 'кг', 'Кг', 'KG') AND (p.article = $a OR p.id = $a) LIMIT 1",
-                Map, ("$a", plu)).FirstOrDefault();
-            if (p != null) return (p, grams / 1000.0);
+                Map, ("$a", code.Substring(2, 5).TrimStart('0'))).FirstOrDefault();
+            if (p != null) return (p, int.Parse(code.Substring(7, 5)) / 1000.0);
         }
         return (null, 0);
+    }
+
+    static bool Ean13Ok(string d)
+    {
+        var s = 0;
+        for (var i = 0; i < 12; i++) s += (d[i] - '0') * (i % 2 == 1 ? 3 : 1);
+        return (10 - s % 10) % 10 == d[12] - '0';
     }
 
     // Кіру экранындағы қызметкерлер (веб сияқты: менеджер мен кассир; олар жоқ болса — бәрі)
