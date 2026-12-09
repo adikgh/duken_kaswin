@@ -53,7 +53,7 @@ public static class Dim
             else
             {
                 if (o.Content is not UIElement el || AdornerLayer.GetAdornerLayer(el) is not { } layer) return;
-                var sh = new Shade(el); layer.Add(sh); on[o] = (sh, 1);
+                var sh = new Shade(el); layer.Add(sh); on[o] = (sh, 1); Motion.Fade(sh, 160);
             }
             w.Closed += (_, _) =>
             {

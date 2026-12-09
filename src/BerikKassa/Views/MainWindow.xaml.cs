@@ -13,7 +13,7 @@ public partial class MainWindow : Window
 {
     readonly Staff who;
     readonly Cart cart = new();
-    long catId;
+    long catId, lastTilesCat = -1;
     bool locking;
     CustomerWindow? customer;
 
@@ -158,6 +158,8 @@ public partial class MainWindow : Window
         var rows = new List<Product[]>((tiles.Count + cols - 1) / cols);
         for (int i = 0; i < tiles.Count; i += cols) rows.Add(tiles.Skip(i).Take(cols).ToArray());
         Tiles.Tag = cols;
+        if (!ReferenceEquals(Tiles.ItemsSource, null) && lastTilesCat != catId) Motion.Fade(Tiles, 130);
+        lastTilesCat = catId;
         Tiles.ItemsSource = rows;
         NoTiles.Visibility = tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MarkTiles();
@@ -448,8 +450,8 @@ public partial class MainWindow : Window
         ProdCard.Visibility = CartCard.Visibility = SearchCard.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         NewTab.Style = (Style)FindResource(on ? "TopBtn" : "TopBtnAct");
         OrdersTab.Style = (Style)FindResource(on ? "TopBtnAct" : "TopBtn");
-        if (on) sales!.Refresh();
-        else { LoadTiles(); OnSync(); Search.Focus(); }
+        if (on) { Motion.Fade(PageHost); Motion.Fade(PageHead); sales!.Refresh(); }
+        else { Motion.Fade(ProdCard); Motion.Fade(CartCard); Motion.Fade(SearchCard); LoadTiles(); OnSync(); Search.Focus(); }
     }
 
     void LastReceipt_Click(object s, RoutedEventArgs e)

@@ -38,6 +38,7 @@ public class SalesPage : UserControl
 
     // Оң жақ панель
     readonly Grid drawer = new() { Visibility = Visibility.Collapsed };
+    Border? side; Rectangle? shade;
     readonly StackPanel dBody = new();
     readonly TextBlock dTitle = new() { FontSize = 24, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     readonly Button dPrint = new(), dRet = new();
@@ -412,7 +413,8 @@ public class SalesPage : UserControl
         DockPanel.SetDock(topB, Dock.Top); DockPanel.SetDock(btnB, Dock.Bottom);
         panel.Children.Add(topB); panel.Children.Add(btnB);
         panel.Children.Add(new ScrollViewer { Content = dBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly, Padding = new Thickness(32, 16, 32, 16) });
-        var side = new Border { Width = 470, HorizontalAlignment = HorizontalAlignment.Right, Background = Brushes.White, Child = panel };
+        side = new Border { Width = 470, HorizontalAlignment = HorizontalAlignment.Right, Background = Brushes.White, Child = panel };
+        shade = dim;
         drawer.Children.Add(dim); drawer.Children.Add(side);
     }
 
@@ -550,7 +552,9 @@ public class SalesPage : UserControl
         dPrint.IsEnabled = !o.Remote;
         dRet.IsEnabled = !o.FullyReturned;
         RetState();
+        var was = drawer.Visibility == Visibility.Visible;
         drawer.Visibility = Visibility.Visible;
+        if (!was && side != null) Motion.SlideIn(side, shade);
     }
 
     static string PayName(OrderView o)
