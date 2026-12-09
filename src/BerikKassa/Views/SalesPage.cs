@@ -91,11 +91,22 @@ public class SalesPage : UserControl
 
     // Бетті ашқан сайын: бүгінгі күн, серверден жаңарту
     // Чек коды сканерленді: сол чекті тауып, панелін ашу
-    public void OpenCode(string code)
+    public async void OpenCode(string code)
     {
         q.Text = code; Load();
-        if (rows.Count == 1) _ = Open(rows[0], (Grid)body.Children[0], null);
-        else if (rows.Count == 0) info.Text = "Чек табылмады: " + RCode.Short(code);
+        if (rows.Count == 1) { _ = Open(rows[0], (Grid)body.Children[0], null); return; }
+        if (rows.Count > 0) return;
+        // Ескі не басқа кассаның чегі: серверден код бойынша (бүкіл компания)
+        info.Text = "Серверден ізделуде…";
+        try
+        {
+            var j = await Api.Call("order.php", new { api = 3, rcode = code });
+            if (j["order"] == null) { info.Text = "Чек табылмады: " + RCode.Short(code); return; }
+            info.Text = "Серверден табылды";
+            ShowDrawer(Orders.FromServer(j));
+        }
+        catch (ApiError ex) { info.Text = ex.Status == 404 ? "Чек табылмады: " + RCode.Short(code) : ex.Human; }
+        catch { info.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
     }
 
     public async void Refresh()
@@ -341,6 +352,21 @@ public class SalesPage : UserControl
     async Task Find()
     {
         var s = q.Text.Trim();
+        // Толық чек коды не қысқа «01-0069» (таңдалған соңғы күн бойынша) — серверден
+        if (rows.Count == 0 && (RCode.Ok(s) || System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d{2}-\d{1,4}$")))
+        {
+            if (RCode.Ok(s)) { OpenCode(s); return; }
+            info.Text = "Серверден ізделуде…";
+            try
+            {
+                var j = await Api.Call("order.php", new { api = 3, rcode = s.Substring(0, 3) + s.Substring(3).PadLeft(4, '0'), date = dates.To.ToString("yyyy-MM-dd") });
+                if (j["order"] == null) { info.Text = "Серверде табылмады"; return; }
+                info.Text = "Серверден табылды"; ShowDrawer(Orders.FromServer(j));
+            }
+            catch (ApiError ex) { info.Text = ex.Status == 404 ? "Серверде табылмады" : ex.Human; }
+            catch { info.Text = "Желі жоқ: серверден іздеу мүмкін емес"; }
+            return;
+        }
         if (rows.Count > 0 || s == "" || !s.All(char.IsDigit)) { if (rows.Count == 1) _ = Open(rows[0], (Grid)body.Children[0], null); return; }
         info.Text = "Серверден ізделуде…";
         try
