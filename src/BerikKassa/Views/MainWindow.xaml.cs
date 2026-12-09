@@ -46,7 +46,6 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { LoadCats(); LoadTiles(); Totals(); OnSync(); ParkedState(); Search.Focus(); customer = CustomerWindow.Open(cart);
 #if DEBUG
             var open = Environment.GetEnvironmentVariable("BERIK_OPEN");
-            if (open == "debts") Dispatcher.BeginInvoke(() => Debts_Click(null!, null!));
             if (open == "orders") Dispatcher.BeginInvoke(() => Orders_Click(null!, null!));
             if (open == "shift") Dispatcher.BeginInvoke(() => Shift_Click(null, null));
             if (open == "labels") Dispatcher.BeginInvoke(() => new LabelWindow { Owner = this }.ShowDialog());
@@ -548,7 +547,6 @@ public partial class MainWindow : Window
             btn.Click += (_, _) => { CloseMenu(); Dispatcher.BeginInvoke(a); };
             list.Children.Add(btn);
         }
-        if (Core.Orders.HasDebts()) Item("IcDebt", Lng.T("Қарыздар"), () => Debts_Click(null!, null!));
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
         Item("IcSync", Lng.T("Синхрондау қазір"), async () => { Toast(Lng.T("Синхрондалуда…")); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
         // «Ақша жәшігін ашу» әзірге жасырылған

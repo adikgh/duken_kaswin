@@ -132,7 +132,7 @@ public class SalesPage : UserControl
 
         retTg = Toggle("IcUndo", Lng.T("Қайтарулар"), () => { fRet = !fRet; Load(); });
         debtTg = Toggle("IcDebt", Lng.T("Қарыз"), () => { fDebt = !fDebt; Load(); });
-        bar.Children.Add(retTg); bar.Children.Add(debtTg);
+        bar.Children.Add(retTg); // «Қарыз» сүзгісі алынды (қарыз кассада жоқ)
 
         // Төлем түрі: белгілер
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
