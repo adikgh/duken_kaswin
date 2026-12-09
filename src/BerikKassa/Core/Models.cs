@@ -110,7 +110,7 @@ public class Cart : Notify
     // Даналы тауар қайта сканерленсе, саны өседі; салмақты тауар әрқашан жаңа жол
     public CartLine Add(Product p, double qty = 1)
     {
-        var line = p.IsKg ? null : Lines.FirstOrDefault(l => l.ProductId == p.Id && l.Price == p.Price);
+        var line = p.IsKg || p.Id == 0 ? null : Lines.FirstOrDefault(l => l.ProductId == p.Id && l.Price == p.Price);
         if (line != null) { line.Qty += qty; return line; }
         line = new CartLine { ProductId = p.Id, Name = p.Name, IsKg = p.IsKg, Unit = p.IsKg ? p.U : "дана", Price = p.Price };
         line.Qty = qty;

@@ -110,6 +110,15 @@ public static class Store
         return Db.Query(c, "SELECT id, user_id, name FROM staff WHERE id = $id AND pin = $h AND archive = 0", r => new Staff { Id = r.Long(0), UserId = r.Long(1), Name = r.Str(2) ?? "" }, ("$id", id), ("$h", h)).FirstOrDefault();
     }
 
+    // Рұқсат (staff.perm, сервердің roles.php-інен): discount, price, delete, return, cash_out, z_report
+    public static bool Can(Staff s, string flag)
+    {
+        using var c = Db.Open();
+        var json = Db.Scalar(c, "SELECT perm FROM staff WHERE id = $id", ("$id", s.Id))?.ToString();
+        if (string.IsNullOrEmpty(json)) return false;
+        try { return System.Text.Json.Nodes.JsonNode.Parse(json!)?[flag]?.ToString() == "1"; } catch { return false; }
+    }
+
     public static Staff? StaffByPin(string pin)
     {
         var h = Sync.SyncService.PinHash(pin);

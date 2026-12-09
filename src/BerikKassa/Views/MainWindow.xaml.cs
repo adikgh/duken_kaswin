@@ -154,7 +154,13 @@ public partial class MainWindow : Window
             var found = Store.Products(0, q, 2);
             if (found.Count == 1) { p = found[0]; qty = 1; }
         }
-        if (p == null) { Toast((q.Length >= 8 && q.All(char.IsDigit) ? "Штрихкод табылмады: " : "Тауар табылмады: ") + q); LoadTiles(); return; }
+        if (p == null)
+        {
+            LoadTiles();
+            if (q.Length >= 8 && q.All(char.IsDigit)) { if (Ask.Confirm(this, "Штрихкод табылмады", q + "\nБұл тауарды әмбебап тауар ретінде сатасыз ба?", "Еркін бағамен сату")) Free(q); }
+            else Toast("Тауар табылмады: " + q);
+            return;
+        }
         await AddProduct(p, qty, fromBarcode: true);
     }
 
@@ -181,6 +187,20 @@ public partial class MainWindow : Window
         _ = AddByCode(code);
         Search.Focus();
         return true;
+    }
+
+    void Free_Click(object sender, RoutedEventArgs e) => Free(null);
+
+    // Еркін баға: бағаны өзгерту рұқсаты керек (жоқ болса директор PIN-і), қалдыққа әсер етпейді
+    void Free(string? code)
+    {
+        if (Ask.Perm(this, who, "price", "Еркін баға") && Ask.FreeItem(this, code == null ? null : "Штрихкод: " + code) is { } f)
+        {
+            var line = cart.Add(new Product { Id = 0, Name = f.Name, Price = f.Price, Stock = double.MaxValue }, 1);
+            LedDisplay.Show(LedDisplay.Price, f.Price);
+            Lines.SelectedItem = line; Lines.ScrollIntoView(line);
+        }
+        Search.Focus();
     }
 
     void Tile_Click(object sender, RoutedEventArgs e) { if (((Button)sender).Tag is Product p) _ = AddProduct(p, 1); }

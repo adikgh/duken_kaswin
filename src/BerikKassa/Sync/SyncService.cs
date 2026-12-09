@@ -248,14 +248,15 @@ public static class SyncService
         var phone = (string?)o["phone"];
         var items = new JsonArray();
         long qty = 0;
-        foreach (var it in Db.Query(c, "SELECT product_id, qty, price, weight, sum, uuid FROM sale_item WHERE sale_uuid = $u ORDER BY id",
-            r => (pid: r.Long(0), qty: r.Dbl(1), price: r.Long(2), w: r.IsDBNull(3) ? (double?)null : r.GetDouble(3), sum: r.Long(4), uuid: r.Str(5)), ("$u", uuid)))
+        foreach (var it in Db.Query(c, "SELECT product_id, qty, price, weight, sum, uuid, name FROM sale_item WHERE sale_uuid = $u ORDER BY id",
+            r => (pid: r.Long(0), qty: r.Dbl(1), price: r.Long(2), w: r.IsDBNull(3) ? (double?)null : r.GetDouble(3), sum: r.Long(4), uuid: r.Str(5), name: r.Str(6)), ("$u", uuid)))
         {
             // Салмақты тауар: quantity = 1, weight = кг, price = жол сомасы (веб касса форматы)
             var row = it.w is double w
                 ? new JsonObject { ["product_id"] = it.pid, ["quantity"] = 1, ["price"] = it.sum, ["weight"] = w }
                 : new JsonObject { ["product_id"] = it.pid, ["quantity"] = (long)it.qty, ["price"] = it.price };
             row["uuid"] = it.uuid;
+            if (it.pid == 0) row["name"] = it.name; // әмбебап тауар
             qty += it.w is null ? (long)it.qty : 1;
             items.Add(row);
         }

@@ -150,6 +150,50 @@ public static class Ask
         return w.ShowDialog() == true ? pick : -1;
     }
 
+    // Рұқсат: кассирде болмаса, рұқсаты бар қызметкердің (директор, менеджер) PIN-і сұралады (веб-кассадағы perm_post сияқты)
+    public static bool Perm(Window owner, Staff who, string flag, string title)
+    {
+        if (Store.Can(who, flag)) return true;
+        while (true)
+        {
+            var pin = Text(owner, title, "Рұқсат жоқ. Директор не менеджер PIN-кодын енгізіңіз", "", "int");
+            if (pin == null) return false;
+            var s = Store.StaffByPin(pin.Trim());
+            if (s != null && Store.Can(s, flag)) return true;
+            Toast(owner, s == null ? "PIN дұрыс емес" : s.Name + ": бұл әрекетке рұқсат жоқ");
+        }
+    }
+
+    // Әмбебап тауар (еркін баға): базада жоқ тауар, атауы міндетті емес, бағасы міндетті. Қалдыққа әсер етпейді
+    public static (string Name, long Price)? FreeItem(Window owner, string? hint = null)
+    {
+        var name = new TextBox { Style = R<Style>("FormField"), Text = "" };
+        var price = new TextBox { Style = R<Style>("FormField"), FontSize = 22, Text = "" };
+        NumInput.Only(price, "int");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(name, "FreeName");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(price, "FreePrice");
+        var body = new StackPanel();
+        body.Children.Add(Label(hint ?? "Тізімде жоқ тауар: бағасын жазыңыз"));
+        body.Children.Add(Label("Атауы (міндетті емес)"));
+        body.Children.Add(name);
+        body.Children.Add(Label("Бағасы, ₸", 12));
+        body.Children.Add(price);
+        body.Children.Add(Numpad.For(price));
+        Window w = null!;
+        body.Children.Add(Ok("Қосу", () =>
+        {
+            if (!TryNum(price.Text, out var v) || v <= 0 || v > 100000000) { Toast(w, "Бағасын жазыңыз"); price.Focus(); return; }
+            w.DialogResult = true;
+        }));
+        w = Shell(owner, "Еркін баға", body);
+        w.Loaded += (_, _) => price.Focus();
+        if (w.ShowDialog() != true) return null;
+        var n = System.Text.RegularExpressions.Regex.Replace(name.Text.Trim(), @"\s+", " ");
+        if (n.Length > 80) n = n.Substring(0, 80);
+        TryNum(price.Text, out var pv);
+        return (n == "" ? "Әмбебап тауар" : n, (long)Math.Round(pv));
+    }
+
     // Төменгі бұрышта 3 секундтық хабар
     public static void Toast(Window owner, string text)
     {

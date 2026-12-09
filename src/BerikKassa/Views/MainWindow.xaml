@@ -19,8 +19,17 @@
 
     <!-- Іздеу (.hup_search) -->
     <Border Style="{StaticResource WebCard}" Padding="4">
-      <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Іздеу: атауы, бағасы не штрихкоды"
-               KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"  />
+      <DockPanel>
+        <!-- Еркін баға (әмбебап тауар): базада жоқ тауарды бағасымен сату -->
+        <Button x:Name="FreeBtn" DockPanel.Dock="Right" Style="{StaticResource DashBtn}" Margin="6,0,0,0" Click="Free_Click" ToolTip="Тізімде жоқ тауарды бағасымен сату">
+          <StackPanel Orientation="Horizontal">
+            <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
+            <TextBlock Text="Еркін баға" />
+          </StackPanel>
+        </Button>
+        <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Іздеу: атауы, бағасы не штрихкоды"
+                 KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"  />
+      </DockPanel>
     </Border>
 
     <!-- Жоғарғы оң: мәзір және кассир -->

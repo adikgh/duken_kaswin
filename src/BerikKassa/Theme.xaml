@@ -771,4 +771,29 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <Style TargetType="Button" x:Key="DashBtn">
+    <Setter Property="Foreground" Value="#0C8F59" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="g" Background="Transparent">
+            <Rectangle x:Name="r" RadiusX="10" RadiusY="10" Stroke="#0C8F59" StrokeThickness="1.4" StrokeDashArray="4 3" Fill="Transparent" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True" /><Condition Property="c:Hover.On" Value="True" /></MultiTrigger.Conditions>
+              <Setter TargetName="r" Property="Fill" Value="#F2FBF7" />
+            </MultiTrigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="r" Property="Fill" Value="#E3F5EC" /><Setter TargetName="g" Property="Opacity" Value=".8" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 </ResourceDictionary>
