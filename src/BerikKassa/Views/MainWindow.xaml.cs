@@ -46,6 +46,7 @@ public partial class MainWindow : Window
             if (open == "debts") Dispatcher.BeginInvoke(() => Debts_Click(null!, null!));
             if (open == "orders") Dispatcher.BeginInvoke(() => Orders_Click(null!, null!));
             if (open == "shift") Dispatcher.BeginInvoke(() => Shift_Click(null, null));
+            if (open == "labels") Dispatcher.BeginInvoke(() => new LabelWindow { Owner = this }.ShowDialog());
             if (open == "settings") Dispatcher.BeginInvoke(() => new SettingsWindow { Owner = this }.ShowDialog());
 #endif
         };
@@ -402,6 +403,7 @@ public partial class MainWindow : Window
         Item("IcClock", ShiftTitle(), () => Shift_Click(null, null));
         Item("IcSync", "Синхрондау қазір", async () => { Toast("Синхрондалуда…"); SyncService.ForceFullCatalog(); await SyncService.Now(); LoadCats(); LoadTiles(); });
         Item("IcBox", "Ақша жәшігін ашу", () => { var pr = Receipt.Printer; if (pr == "") Toast("Принтер таңдалмаған"); else Receipt.Bg(() => RawPrinter.OpenDrawer(pr), err => { if (err != null) Toast(err); }); });
+        Item("IcPrint", "Жапсырма басу", () => { new LabelWindow { Owner = this }.ShowDialog(); Search.Focus(); });
         Item("IcGear", "Баптаулар", () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
         Item("IcLogout", "Бағдарламаны жабу", () => { if (cart.Count > 0) Store.Park(cart, "Чек", who); Application.Current.Shutdown(); }, red: true);

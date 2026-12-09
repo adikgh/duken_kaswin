@@ -4,6 +4,7 @@ using System.Windows.Media;
 using BerikKassa.Core;
 using BerikKassa.Data;
 using BerikKassa.Hw;
+using Label = BerikKassa.Hw.Label;
 
 namespace BerikKassa.Views;
 
@@ -48,6 +49,24 @@ public class SettingsWindow : Window
             if (Receipt.Printer == "") { Ask.Toast(this, "Принтер таңдалмаған"); return; }
             var (pr, data) = (Receipt.Printer, new EscPos(Receipt.Cols).Center().Bold().Line("Berik Duken").Bold(false).Line("Принтер жұмыс істейді").Line("Қазақша: әғқңөұүһі").Cut().Bytes());
             Receipt.Bg(() => RawPrinter.Send(pr, data), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
+        });
+
+        // Жапсырма (этикетка) принтері: баға жапсырмасы Мәзір → «Жапсырма басу» арқылы басылады
+        var l = Section("Жапсырма принтері (этикетка)", "IcPrint");
+        Options(l, "Принтер", "label_printer", [""], RawPrinter.List(), ["Жоқ"]);
+        Options(l, "Жапсырма өлшемі, мм", "label_size", Label.Sizes.Select(z => z.Key).ToArray(), null, Label.Sizes.Select(z => z.W + "×" + z.H).ToArray());
+        Options(l, "Басу тәсілі: драйвер кез келген принтерге; TSPL — XPrinter, TSC, Gprinter жапсырма принтеріне тікелей", "label_mode", ["drv", "tspl"], null, ["Windows драйвері", "TSPL (тікелей)"]);
+        Options(l, "TSPL: жапсырмалар аралығы", "label_gap", ["2", "3", "0"], null, ["2 мм", "3 мм", "Үзіксіз лента"]);
+        Options(l, "TSPL: принтер айқындығы", "label_dpi", ["203", "300"], null, ["203 dpi", "300 dpi"]);
+        Options(l, "Дүкен атауы", "label_shop", ["1", "0"], null, ["Иә", "Жоқ"]);
+        Options(l, "Артикул", "label_art", ["0", "1"], null, ["Жоқ", "Иә"]);
+        Options(l, "Күні", "label_date", ["0", "1"], null, ["Жоқ", "Иә"]);
+        Action(l, "Тексеру жапсырмасы", () =>
+        {
+            Save();
+            if (Label.Printer == "") { Ask.Toast(this, "Жапсырма принтері таңдалмаған"); return; }
+            var test = new List<LabelItem> { new() { Name = "Тексеру: әғқңөұүһі", Price = 1250, Code = "2000000000015", Article = "TEST-1" } };
+            Receipt.Bg(() => Label.Print(test), err => Dispatcher.BeginInvoke(() => Ask.Toast(this, err ?? "Жіберілді")));
         });
 
         var s = Section("Таразы", "IcScale");

@@ -43,3 +43,10 @@ This folder is not a git repo. The installed build is `C:\BerikDuken` (0.5.0). P
 - LED display: confirm the port and protocol on the user's terminal (15.6" touch all-in-one, Win10, XPrinter).
 - «Әмбебап тауар» (free item: typed name + price, no stock, needs price-change permission or director PIN; button at the end of the category row and offered when a barcode is not found) exists on the web kassa, not here yet. Needs the push format from the main Duken thread.
 - Web pay drawer has a «Жеңілдік» segment inside; here discount is a cart button.
+
+## Price labels (2026-12-09, labels thread)
+- Menu → «Жапсырма басу» (`Views/LabelWindow.cs`): pick products (search, scanner Enter, category chips), quantities, size 58x40 / 58x30 / 43x25 / 40x30 / 30x20, preview, print.
+- `Hw/Label.cs` draws one label with GDI+ (1-bit look, Arial, EAN-13 or Code 128 at whole-dot module width) and prints it either through the Windows driver (`PrintDocument`, custom paper size) or as raw TSPL (`SIZE/GAP/CLS/BITMAP/PRINT`). `Hw/Barcode.cs` has the encoders.
+- Settings section «Жапсырма принтері (этикетка)»: `label_printer`, `label_size`, `label_mode` (drv | tspl), `label_gap`, `label_dpi`, `label_shop`, `label_art`, `label_date`; «Тексеру жапсырмасы» prints a sample.
+- Debug: `BERIK_OPEN=labels`. Test without a printer: `Label.ToFile` + "Microsoft Print to PDF"; `Label.Render(size, dpi, item)` returns the bitmap.
+- **Not tested on a real label printer** (none on the dev PC). The kassa can't create barcodes (no push API); that is done in admin.
