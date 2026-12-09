@@ -39,6 +39,8 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(() => { dirty = false; Totals(); MarkTiles(); }, System.Windows.Threading.DispatcherPriority.Render);
         };
         SyncService.Changed += OnSync;
+        // Терезе кез келген жолмен жабылса (Alt+F4, жаңарту), себеттегі тауар «Қалдырылған»-ға сақталады
+        Closing += (_, _) => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } };
         Closed += (_, _) => { SyncService.Changed -= OnSync; customer?.Close(); if (!locking) Application.Current.Shutdown(); };
         Loaded += (_, _) => { LoadCats(); LoadTiles(); Totals(); OnSync(); ParkedState(); Search.Focus(); customer = CustomerWindow.Open(cart);
 #if DEBUG
@@ -149,6 +151,8 @@ public partial class MainWindow : Window
     // Штрихкод не атау бойынша тауарды тауып, бірден себетке қосады
     async Task AddByCode(string q)
     {
+        // Чек коды (9…, 14 цифр, Luhn): Сатылымдар ашылып, сол чек көрсетіледі
+        if (RCode.Ok(q)) { ShowSales(true); sales!.OpenCode(q); return; }
         var (p, qty) = Store.ByBarcode(q);
         if (p == null)
         {
@@ -423,8 +427,22 @@ public partial class MainWindow : Window
             },
         };
         bool closing = false;
-        void CloseMenu() { if (!closing) { closing = true; pop.Close(); } }
-        pop.Deactivated += (_, _) => CloseMenu();
+        // Жабарда алдымен басты терезені белсенді етеміз: әйтпесе Windows белсенділікті басқа программаға береді де, касса жиырылып қалады
+        // (Deactivated ішінде бірден жапса, Windows басты терезені артқа жібереді — сондықтан кейінге қалдырамыз)
+        void CloseMenu()
+        {
+            if (closing) return;
+            closing = true;
+            var ours = Application.Current.Windows.OfType<Window>().Any(w => w != pop && w.IsActive) || pop.IsActive;
+            if (ours) Activate();
+            pop.Close();
+            if (ours) Activate();
+        }
+        pop.Deactivated += (_, _) => Dispatcher.BeginInvoke(CloseMenu, System.Windows.Threading.DispatcherPriority.Input);
+        // Мәзірден тыс жерді басу (басты терезе) — тек мәзір жабылады
+        void OwnerDown(object? o, MouseButtonEventArgs a) { if (!closing) { CloseMenu(); a.Handled = true; } }
+        PreviewMouseDown += OwnerDown;
+        pop.Closed += (_, _) => PreviewMouseDown -= OwnerDown;
         pop.PreviewKeyDown += (_, k) => { if (k.Key == Key.Escape) CloseMenu(); };
         pop.Loaded += (_, _) =>
         {
@@ -461,8 +479,8 @@ public partial class MainWindow : Window
         Item("IcPrint", "Жапсырма басу", () => { new LabelWindow { Owner = this }.ShowDialog(); Search.Focus(); });
         Item("IcGear", "Баптаулар", () => { new SettingsWindow { Owner = this }.ShowDialog(); customer?.Close(); customer = CustomerWindow.Open(cart); });
         list.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Line"), Margin = new Thickness(6, 6, 6, 6) });
-        Item("IcLogout", "Бағдарламаны жабу", () => { if (cart.Count > 0) Store.Park(cart, "Чек", who); Application.Current.Shutdown(); }, red: true);
-        Item("IcLogout", "Кассирді ауыстыру", () => { if (cart.Count > 0) Store.Park(cart, "Чек", who); locking = true; Close(); App.Lock(); }, red: true);
+        Item("IcLogout", "Бағдарламаны жабу", () => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } Application.Current.Shutdown(); }, red: true);
+        Item("IcLogout", "Кассирді ауыстыру", () => { if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); } locking = true; Close(); App.Lock(); }, red: true);
         pop.Show();
     }
 
