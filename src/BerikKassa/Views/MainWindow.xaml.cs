@@ -91,7 +91,6 @@ public partial class MainWindow : Window
         catch { return; }
         if (no != loadNo) return; // одан кейін жаңа сұрау кетті
         // Санат ашық тұрса: соңында «+ Тауар қосу» (кез келген кассир, PIN жоқ)
-        if (cat > 0) { list.Add(new Product { Id = -1, Name = "Тауар қосу", CatalogId = cat }); list.Add(new Product { Id = -2, Name = "Еркін баға", CatalogId = cat }); }
         tiles = list;
         ShowTiles();
     }
@@ -212,10 +211,11 @@ public partial class MainWindow : Window
     void Tile_Click(object sender, RoutedEventArgs e)
     {
         if (((Button)sender).Tag is not Product p) return;
-        if (p.IsFree) { Free(null); return; }
-        if (p.IsAdd) { AddNew(null); return; }
         _ = AddProduct(p, 1);
     }
+
+    void AddProd_Click(object s, RoutedEventArgs e) => AddNew(null);
+    void Free_Click(object s, RoutedEventArgs e) => Free(null);
 
     // Жаңа тауар: форма → сервер → жергілікті база → себет
     void AddNew(string? barcode)
@@ -362,6 +362,7 @@ public partial class MainWindow : Window
     // ---------- Жоғарғы батырмалар ----------
     void New_Click(object s, RoutedEventArgs e)
     {
+        if (salesOpen) { ShowSales(false); return; } // Сатылымдардан кассаға қайту (себет сол қалпында)
         if (cart.Count > 0) { Store.Park(cart, "Чек", who); cart.Clear(); ParkedState(); Toast("Алдыңғы чек «Қалдырылған» тізіміне сақталды"); }
         Search.Text = ""; Search.Focus();
     }
@@ -371,9 +372,25 @@ public partial class MainWindow : Window
 
     void SalesList(bool debts)
     {
-        if (debts) new OrdersWindow(who, debts) { Owner = this }.ShowDialog();
-        else new SalesWindow(this, who).ShowDialog();
+        if (!debts) { ShowSales(true); return; }
+        new OrdersWindow(who, debts) { Owner = this }.ShowDialog();
         LoadTiles(); OnSync(); Search.Focus();
+    }
+
+    // Сатылымдар — бөлек терезе емес, осы терезенің беті: жоғарғы мәзір сол қалпында қалады
+    SalesPage? sales;
+    bool salesOpen;
+    void ShowSales(bool on)
+    {
+        salesOpen = on;
+        if (on && sales == null) { sales = new SalesPage(this, who); PageHost.Content = sales; PageInfo.Content = sales.Info; }
+        var v = on ? Visibility.Visible : Visibility.Collapsed;
+        PageHost.Visibility = PageHead.Visibility = v;
+        ProdCard.Visibility = CartCard.Visibility = SearchCard.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        NewTab.Style = (Style)FindResource(on ? "TopBtn" : "TopBtnAct");
+        OrdersTab.Style = (Style)FindResource(on ? "TopBtnAct" : "TopBtn");
+        if (on) sales!.Refresh();
+        else { LoadTiles(); OnSync(); Search.Focus(); }
     }
 
     void LastReceipt_Click(object s, RoutedEventArgs e)
@@ -465,6 +482,7 @@ public partial class MainWindow : Window
     // ---------- Пернелер ----------
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (salesOpen) { if (e.Key == Key.Escape) { ShowSales(false); e.Handled = true; } return; }
         if (e.Key == Key.Enter && TryScan()) { e.Handled = true; return; }
         switch (e.Key)
         {

@@ -21,8 +21,6 @@ public class Product : Notify
     // Бөлшек санмен сатылатын тауар (кг, литр, метр): қосқанда мөлшері сұралады
     public bool IsKg => FracRaw ?? IsWeight;
     public string U => !string.IsNullOrWhiteSpace(UnitName) ? UnitName!.Trim() : IsWeight ? "кг" : "дана";
-    public bool IsAdd => Id is -1 or -2; // санаттың соңындағы плиткалар: «Тауар қосу» (-1), «Еркін баға» (-2)
-    public bool IsFree => Id == -2;
     public bool Low => Stock <= 0;
     public string StockText => Stock.ToString("0.###") + " " + U;
     public string PriceText => Money.Fmt(Price) + (IsKg ? " / " + U : "");

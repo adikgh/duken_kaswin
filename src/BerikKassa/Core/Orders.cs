@@ -114,11 +114,11 @@ public static class Orders
         public int State => Returned <= 0 ? 0 : Returned >= Total ? 2 : 1;
     }
 
-    // day: жұмыс күні (06:00-ден келесі 06:00-ге дейін); q бос емес болса — барлық күн бойынша № не телефон
-    public static List<SaleRow> Day(DateTime day, string? q)
+    // from..to: жұмыс күндері (әрқайсысы 06:00-ден келесі 06:00-ге дейін); q бос емес болса — барлық күн бойынша № не телефон
+    public static List<SaleRow> Day(DateTime from, DateTime to, string? q)
     {
         q = q?.Trim();
-        var d1 = day.Date.AddHours(6).ToString("yyyy-MM-dd HH:mm:ss"); var d2 = day.Date.AddDays(1).AddHours(6).ToString("yyyy-MM-dd HH:mm:ss");
+        var d1 = from.Date.AddHours(6).ToString("yyyy-MM-dd HH:mm:ss"); var d2 = to.Date.AddDays(1).AddHours(6).ToString("yyyy-MM-dd HH:mm:ss");
         var num = !string.IsNullOrEmpty(q) && q!.All(char.IsDigit) && q.Length <= 6;
         var digits = new string((q ?? "").Where(char.IsDigit).ToArray());
         var where = string.IsNullOrEmpty(q) ? "s.dt >= $d1 AND s.dt < $d2" : num ? "s.number = $n" : "(s.client_phone LIKE $q OR s.client_name LIKE $qq)";
@@ -126,7 +126,7 @@ public static class Orders
         var local = Db.Query(c, $"""
             SELECT s.uuid, s.number, s.dt, ifnull(s.user_id, 0), s.client_phone, s.client_name, s.pay_cash - s.change_sum, s.pay_qr, s.pay_card, s.debt_sum,
                    (SELECT ifnull(sum(CASE WHEN i.weight IS NULL THEN i.qty ELSE 1 END), 0) FROM sale_item i WHERE i.sale_uuid = s.uuid), s.total, {RetSum}, s.synced
-            FROM sale s WHERE {where} ORDER BY s.dt DESC LIMIT 500
+            FROM sale s WHERE {where} ORDER BY s.dt DESC LIMIT 2000
             """, r => new SaleRow(r.Str(0)!, r.Long(1), r.Str(2)!, r.Long(3), r.Str(4), r.Str(5), r.Long(6), r.Long(7), r.Long(8), r.Long(9), r.Dbl(10), r.Long(11), r.Long(12), false, r.Long(13) == 0),
             ("$d1", d1), ("$d2", d2), ("$n", long.TryParse(q, out var n) ? n : 0), ("$q", "%" + (digits == "" ? q : digits) + "%"), ("$qq", "%" + q + "%"));
         // Сервер берген нөмір (точкалар/кассалар ортақ нөмірлеуі) — жергіліктіден басым

@@ -17,8 +17,16 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
+    <!-- Сатылымдар беті ашық тұрғанда: іздеу орнында бет атауы -->
+    <Border x:Name="PageHead" Style="{StaticResource WebCard}" Padding="20,0,20,0" Visibility="Collapsed">
+      <DockPanel>
+        <ContentControl x:Name="PageInfo" DockPanel.Dock="Right" VerticalAlignment="Center" />
+        <TextBlock Text="Сатылымдар" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
     <!-- Іздеу (.hup_search) -->
-    <Border Style="{StaticResource WebCard}" Padding="4">
+    <Border x:Name="SearchCard" Style="{StaticResource WebCard}" Padding="4">
       <DockPanel>
         <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Іздеу: атауы, бағасы не штрихкоды"
                  KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"  />
@@ -43,13 +51,13 @@
       </Border>
       <Border Style="{StaticResource WebCard}" Padding="4" HorizontalAlignment="Right">
         <StackPanel Orientation="Horizontal">
-          <Button Style="{StaticResource TopBtnAct}" Click="New_Click" ToolTip="Жаңа сатылым (ағымдағы чек қалдырылады)">
+          <Button x:Name="NewTab" Style="{StaticResource TopBtnAct}" Click="New_Click" ToolTip="Жаңа сатылым (ағымдағы чек қалдырылады)">
             <StackPanel Orientation="Horizontal">
               <Viewbox Width="20" Height="20" Margin="0,0,10,0"><Path Data="{StaticResource IcPlusCircle}" Style="{StaticResource Ic}" Stroke="{StaticResource Green}" /></Viewbox>
               <TextBlock Text="Жаңадан қосу" />
             </StackPanel>
           </Button>
-          <Button Style="{StaticResource TopBtn}" Click="Orders_Click" Margin="6,0,0,0">
+          <Button x:Name="OrdersTab" Style="{StaticResource TopBtn}" Click="Orders_Click" Margin="6,0,0,0">
             <StackPanel Orientation="Horizontal">
               <Viewbox Width="20" Height="20" Margin="0,0,10,0"><Path Data="{StaticResource IcOrders}" Style="{StaticResource Ic}" StrokeThickness="1.5" /></Viewbox>
               <TextBlock Text="Сатылымдар" />
@@ -60,8 +68,25 @@
     </DockPanel>
 
     <!-- Сол жақ: санаттар (.hup_rct) және тауарлар (.hup_rcb) -->
-    <Border Grid.Row="2" Style="{StaticResource WebCard}">
+    <Border x:Name="ProdCard" Grid.Row="2" Style="{StaticResource WebCard}">
       <DockPanel>
+        <!-- Тауарлар астында бекітілген жол (сырғымайды): жаңа тауар және еркін баға -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,10,12,12">
+          <UniformGrid Columns="2">
+            <Button x:Name="AddProdBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="0,0,6,0" Click="AddProd_Click" ToolTip="Жаңа тауар қосу (атауы, бағасы, штрихкоды)">
+              <StackPanel Orientation="Horizontal">
+                <Viewbox Width="18" Height="18" Margin="0,0,10,0"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" StrokeThickness="2.2" /></Viewbox>
+                <TextBlock Text="Тауар қосу" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="FreeBtn" Style="{StaticResource DashBtn}" Height="56" FontSize="15" Margin="6,0,0,0" Click="Free_Click" ToolTip="Тізімде жоқ тауарды бағасымен сату">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="₸" FontSize="19" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Text="Еркін баға" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+        </Border>
         <!-- Санаттар сыймаса келесі жолға түседі (сенсорда бәрі көрініп тұрады); екі жолдан асса тігінен сырғиды -->
         <ScrollViewer DockPanel.Dock="Top" PanningMode="VerticalOnly" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="138" x:Name="CatsScroll">
           <ItemsControl x:Name="Cats" Margin="12,12,6,6">
@@ -104,17 +129,6 @@
                                   <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="63" LineHeight="21" LineStackingStrategy="BlockLineHeight" />
                                 </DockPanel>
                               </Border>
-                              <!-- «+ Тауар қосу»: санаттың соңғы плиткасы -->
-                              <Border x:Name="add" Visibility="Collapsed" Background="White" CornerRadius="12">
-                                <Grid>
-                                  <Rectangle RadiusX="12" RadiusY="12" Stroke="{StaticResource Green}" StrokeThickness="1.6" StrokeDashArray="5 3" />
-                                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Viewbox x:Name="addIc" Width="22" Height="22" HorizontalAlignment="Center"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ic}" Stroke="{StaticResource GreenInk}" StrokeThickness="2.2" /></Viewbox>
-                                    <TextBlock x:Name="freeIc" Visibility="Collapsed" Text="₸" FontSize="22" FontWeight="Bold" LineHeight="22" LineStackingStrategy="BlockLineHeight" Foreground="{StaticResource GreenInk}" HorizontalAlignment="Center" />
-                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource GreenInk}" Margin="0,6,0,0" HorizontalAlignment="Center" />
-                                  </StackPanel>
-                                </Grid>
-                              </Border>
                               <!-- Себеттегі саны -->
                               <Border x:Name="badge" Visibility="Collapsed" Background="{StaticResource Green}" CornerRadius="12" MinWidth="24" Height="24" Padding="6,0"
                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-7,-5,0" BorderBrush="White" BorderThickness="2">
@@ -127,14 +141,6 @@
                                 <Setter TargetName="b" Property="Background" Value="{Binding TileHoverBg}" />
                                 <Setter TargetName="b" Property="BorderBrush" Value="{Binding TileHoverLine}" />
                               </MultiTrigger>
-                              <DataTrigger Binding="{Binding IsAdd}" Value="True">
-                                <Setter TargetName="add" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="b" Property="Visibility" Value="Hidden" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding IsFree}" Value="True">
-                                <Setter TargetName="addIc" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="freeIc" Property="Visibility" Value="Visible" />
-                              </DataTrigger>
                               <DataTrigger Binding="{Binding HasCart}" Value="True">
                                 <Setter TargetName="badge" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="b" Property="Background" Value="#F2FBF7" />
@@ -159,8 +165,11 @@
       </DockPanel>
     </Border>
 
+    <!-- Сатылымдар беті (тауарлар мен себеттің орнында) -->
+    <ContentControl x:Name="PageHost" Grid.Row="2" Grid.ColumnSpan="3" Visibility="Collapsed" />
+
     <!-- Оң жақ: себет (.cash_bl1) -->
-    <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource WebCard}" Margin="0,0,0,0">
+    <Border x:Name="CartCard" Grid.Row="2" Grid.Column="2" Style="{StaticResource WebCard}" Margin="0,0,0,0">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
