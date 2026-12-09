@@ -60,16 +60,20 @@ public partial class PayWindow : Window
     {
         var map = new Dictionary<string, RadioButton> { ["bank"] = MBank, ["qr"] = MQr, ["transfer"] = MCard, ["cash"] = MCash, ["mixed"] = MMix, ["debt"] = MDebt };
         var keys = BerikKassa.Data.Db.Get("pay_types", "").Split(',').Select(x => x.Trim()).Where(map.ContainsKey).ToList();
-        if (keys.Count == 0) keys = ["qr", "transfer", "cash", "mixed", "debt"]; // ескі сервер: аударым жоқ
-        if (Orders.DebtOn && !keys.Contains("debt")) keys.Add("debt");
-        if (!Orders.DebtOn) keys.Remove("debt");
-        if (!keys.Contains("cash")) keys.Insert(0, "cash");
+        keys.Remove("debt"); // қарыз кассада жоқ
+        if (keys.Count == 0) keys = ["qr", "transfer", "cash", "mixed"]; // ескі сервер: аударым жоқ
+        // Админде өшірілген түр көрсетілмейді (сервер pay_off береді)
         Tiles.Children.Clear();
         foreach (var k in keys) Tiles.Children.Add(map[k]);
         Tiles.Columns = keys.Count;
         bankOn = keys.Contains("bank");
+        on = keys.ToHashSet();
+        // Әдепкі — қолма-қол; ол өшірулі болса — бірінші түр
+        var first = keys.Contains("cash") ? MCash : map[keys[0]];
+        if (first != MCash) Loaded += (_, _) => first.IsChecked = true;
     }
     bool bankOn;
+    HashSet<string> on = [];
 
     // Төлем түрі иконкалары: белсендісі ақ, қалғаны өз түсінде (веб сияқты)
     void Tint()
@@ -89,7 +93,8 @@ public partial class PayWindow : Window
         MixRows.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         for (int i = 0; i < 4; i++)
         {
-            MixRows.RowDefinitions.Add(new RowDefinition { Height = i == 0 && !bankOn ? new GridLength(0) : GridLength.Auto });
+            var shown = on.Contains(new[] { "bank", "qr", "transfer", "cash" }[i]);
+            MixRows.RowDefinitions.Add(new RowDefinition { Height = shown ? GridLength.Auto : new GridLength(0) });
             var l = new TextBlock { Text = names[i], FontSize = 16, VerticalAlignment = VerticalAlignment.Center };
             var t = NumInput.Only(new TextBox { Style = (Style)FindResource("FormField"), Tag = "0", Margin = new Thickness(0, 0, 0, 8) }, "int");
             t.TextChanged += Amount_Changed;
@@ -107,6 +112,9 @@ public partial class PayWindow : Window
         }
         (mixBank, mixQr, mixCard, mixCash) = (boxes[0], boxes[1], boxes[2], boxes[3]);
         if (!bankOn) mixBank.Visibility = Visibility.Collapsed;
+        if (!on.Contains("qr")) mixQr.Visibility = Visibility.Collapsed;
+        if (!on.Contains("transfer")) mixCard.Visibility = Visibility.Collapsed;
+        if (!on.Contains("cash")) mixCash.Visibility = Visibility.Collapsed;
     }
 
     static long V(TextBox b) => Money.Parse(b.Text);
@@ -130,7 +138,7 @@ public partial class PayWindow : Window
             OneTitle.Text = Lng.T("Карта: ") + Money.Fmt(total);
             OneHint.Text = KaspiPos.Enabled ? Lng.T("Сома терминалға жіберіледі.") : Lng.T("Терминалда төленгенін тексеріп, «Төлеу» басыңыз.");
         }
-        Dispatcher.BeginInvoke(new Action(() => (mode switch { "cash" => Cash, "mix" => bankOn ? mixBank : mixQr, "debt" => Phone, _ => (Control)OkBtn }).Focus()),
+        Dispatcher.BeginInvoke(new Action(() => (mode switch { "cash" => Cash, "mix" => new[] { mixBank, mixQr, mixCard, mixCash }.First(x => x.Visibility == Visibility.Visible), "debt" => Phone, _ => (Control)OkBtn }).Focus()),
             System.Windows.Threading.DispatcherPriority.Input);
         Update();
     }
@@ -147,7 +155,7 @@ public partial class PayWindow : Window
             case "bank": return (0, 0, 0, 0, 0, total, null);
             case "mix":
             {
-                long c = V(mixCash), q = V(mixQr), k = V(mixCard), b = bankOn ? V(mixBank) : 0, rest = total - c - q - k - b;
+                long c = on.Contains("cash") ? V(mixCash) : 0, q = on.Contains("qr") ? V(mixQr) : 0, k = on.Contains("transfer") ? V(mixCard) : 0, b = bankOn ? V(mixBank) : 0, rest = total - c - q - k - b;
                 if (q + k + b > total) return (c, q, k, 0, 0, b, Lng.T("Қолма-қолдан басқа бөліктер чектен аспауы керек"));
                 if (rest > 0) return (c, q, k, 0, 0, b, Lng.T("Тағы ") + Money.Fmt(rest) + Lng.T(" керек"));
                 return (c, q, k, 0, -rest, b, null);

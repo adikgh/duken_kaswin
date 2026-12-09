@@ -489,5 +489,8 @@
  "  аударым": "  bank transfer",
  "аударыммен": "by bank transfer",
  "Клиенттің аударымы түскенін тексеріп, «Төлеу» басыңыз.": "Check that the customer's transfer has arrived, then press \"Pay\".",
- "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Non-cash parts must not exceed the receipt total"
+ "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Non-cash parts must not exceed the receipt total",
+ "бұл төлем түрі админде өшірулі, чек серверге жіберілмеді": "this payment type is turned off in admin, the receipt was not sent",
+ "қарыз алынған, қарызы бар чек серверге жіберілмеді": "debt is removed, the receipt with debt was not sent",
+ "белгісіз төлем түрі": "unknown payment type"
 }

@@ -244,9 +244,18 @@ public static class SyncService
             if (code is null or "" or "wait_shift" or "wait_order") continue;
             if (Str(e, "type") == "return") Db.Exec(c2, "UPDATE sale_return SET synced = 2 WHERE uuid = $u", ("$u", Str(e, "uuid")));
             if (Str(e, "type") == "debt_pay") Db.Exec(c2, "UPDATE debt_pay SET synced = 2 WHERE uuid = $u", ("$u", Str(e, "uuid")));
+            // Төлем түрі серверде өшірулі не қарыз алынған: сатылым жергілікті базада қалады, қайта жіберілмейді (synced = 2)
+            if (code is "pay_off" or "debt_off" or "bad_pay_type" && Str(e, "type") is null or "order")
+                Db.Exec(c2, "UPDATE sale SET synced = 2 WHERE uuid = $u AND synced = 0", ("$u", Str(e, "uuid")));
         }
         var errs = Arr(j, "errors").Select(e => Str(e, "error")).Where(e => e is not ("wait_shift" or "wait_order" or "num_lock")).ToList();
-        if (errs.Count > 0) LastError = Lng.T("Сервер: ") + string.Join(", ", errs.Distinct());
+        if (errs.Count > 0) LastError = Lng.T("Сервер: ") + string.Join(", ", errs.Distinct().Select(e => e switch
+        {
+            "pay_off" => Lng.T("бұл төлем түрі админде өшірулі, чек серверге жіберілмеді"),
+            "debt_off" => Lng.T("қарыз алынған, қарызы бар чек серверге жіберілмеді"),
+            "bad_pay_type" => Lng.T("белгісіз төлем түрі"),
+            _ => e,
+        }));
     }
 
     static IEnumerable<KeyValuePair<string, JsonNode?>> Map(JsonNode j, string k) => j[k] is JsonObject o ? o.ToList() : [];

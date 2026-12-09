@@ -489,5 +489,8 @@
  "  аударым": "  o‘tkazma",
  "аударыммен": "o‘tkazma orqali",
  "Клиенттің аударымы түскенін тексеріп, «Төлеу» басыңыз.": "Mijozning o‘tkazmasi tushganini tekshirib, «To‘lash» tugmasini bosing.",
- "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Naqd bo‘lmagan qismlar chek summasidan oshmasligi kerak"
+ "Қолма-қолдан басқа бөліктер чектен аспауы керек": "Naqd bo‘lmagan qismlar chek summasidan oshmasligi kerak",
+ "бұл төлем түрі админде өшірулі, чек серверге жіберілмеді": "bu to‘lov turi adminda o‘chirilgan, chek serverga yuborilmadi",
+ "қарыз алынған, қарызы бар чек серверге жіберілмеді": "qarz o‘chirilgan, qarzli chek serverga yuborilmadi",
+ "белгісіз төлем түрі": "noma’lum to‘lov turi"
 }
