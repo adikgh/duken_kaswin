@@ -8,7 +8,11 @@ public static class Store
 {
     // Қалдық = сервердегі қалдық − серверге әлі жетпеген жергілікті сатулар
     // Баға: көтерме точкада opt_price (бос болса бөлшек)
-    static string ProductCols => "p.id, p.catalog_id, p.name, " + (Points.PriceType == 1 ? "ifnull(p.opt_price, p.price)" : "p.price") + ", p.unit, p.article, p.change_price, " +
+    // Режим 1 (әр точкаға бөлек баға): точканың бағасы, жоқ болса тауардың негізгі бағасы
+    static string PriceExpr => Db.Get("price_mode") == "1"
+        ? $"ifnull((SELECT bp.price FROM branch_price bp WHERE bp.product_id = p.id AND bp.branch_id = {Points.Current?.Id ?? (long.TryParse(Db.Get("branch_id"), out var b) ? b : 0)}), p.price)"
+        : Points.PriceType == 1 ? "ifnull(p.opt_price, p.price)" : "p.price";
+    static string ProductCols => "p.id, p.catalog_id, p.name, " + PriceExpr + ", p.unit, p.article, p.change_price, " +
         "ifnull(s.qty, 0) - ifnull((SELECT sum(i.qty) FROM sale_item i JOIN sale x ON x.uuid = i.sale_uuid WHERE x.synced = 0 AND i.product_id = p.id), 0), " +
         "(SELECT color FROM catalog WHERE id = p.catalog_id), p.unit_name, p.frac";
     static Product Map(SqliteDataReader r) => new()

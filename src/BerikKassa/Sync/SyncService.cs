@@ -122,6 +122,14 @@ public static class SyncService
         if (j["receipt"] is JsonNode rc) SetIn(c, "receipt_cfg", rc.ToJsonString());
         SetIn(c, "catalog_since", Str(j, "time"));
         if (j["points"] is JsonArray pts) SetIn(c, "points", pts.ToJsonString());
+        // Әр точкаға бөлек баға: әр жауапта толық тізім, жергіліктіні толық ауыстырамыз
+        if (j["price_mode"] != null)
+        {
+            SetIn(c, "price_mode", Int(j, "price_mode") == 1 ? "1" : "0");
+            Db.Exec(c, "DELETE FROM branch_price");
+            foreach (var r in Arr(j, "branch_prices"))
+                Db.Exec(c, "INSERT OR REPLACE INTO branch_price (product_id, branch_id, price) VALUES ($p, $b, $v)", ("$p", Int(r, "product_id")), ("$b", Int(r, "branch_id")), ("$v", Int(r, "price")));
+        }
         if (since == "") { SetIn(c, "catalog_full_day", day); SetIn(c, "opt_full", "1"); catalogFresh = true; }
         tx.Commit();
     }

@@ -94,6 +94,8 @@ public static class Db
         AddCol(c, "sale", "branch_id", "INTEGER");
         AddCol(c, "shift", "branch_id", "INTEGER");
         AddCol(c, "sale", "pay_bank", "INTEGER NOT NULL DEFAULT 0"); // Аударым (Перевод)
+        // Әр точкаға бөлек баға (API 037, price_mode = 1)
+        Db.Exec(c, "CREATE TABLE IF NOT EXISTS branch_price (product_id INTEGER NOT NULL, branch_id INTEGER NOT NULL, price INTEGER NOT NULL, PRIMARY KEY (product_id, branch_id))");
         AddCol(c, "sale_return", "remote", "INTEGER NOT NULL DEFAULT 0");
         AddCol(c, "sale_return_item", "item_uuid", "TEXT");
         AddCol(c, "sale_return_item", "name", "TEXT");
