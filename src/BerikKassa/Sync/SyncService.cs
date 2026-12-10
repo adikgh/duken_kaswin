@@ -180,14 +180,20 @@ public static class SyncService
 
     static async Task PullStock(bool full)
     {
+        // Точка (Оптом / Розница т.б.) өз складынан сатады: қалдық сол точканың склады бойынша. Точка ауысса — толық тартамыз
+        var pt = Core.Points.Current?.Id.ToString() ?? "";
+        if (Db.Get("stock_point") != pt) full = true;
         var since = full ? "" : Db.Get("stock_since");
-        var j = await Api.Call("stock.php", new JsonObject { ["since"] = since == "" ? null : since });
+        var req = new JsonObject { ["since"] = since == "" ? null : since };
+        if (pt != "") req["branch_id"] = long.Parse(pt);
+        var j = await Api.Call("stock.php", req);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
         if (since == "") Db.Exec(c, "DELETE FROM stock");
         foreach (var r in Arr(j, "stock"))
             Db.Exec(c, "INSERT OR REPLACE INTO stock (product_id, qty) VALUES ($p, $q)", ("$p", Int(r, "product_id")), ("$q", Dbl(r, "qty")));
         SetIn(c, "stock_since", Str(j, "time"));
+        SetIn(c, "stock_point", pt);
         tx.Commit();
     }
 
